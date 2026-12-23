@@ -115,7 +115,7 @@ function draw() {
   for (const k of g.coins) if (k.x > cam - 20 && k.x < cam + W) art.coin(c, k, t);
   g.items.forEach(i => art.item(c, i, t)); g.foes.forEach(f => f.alive && f.x > cam - 60 && f.x < cam + W + 20 && art.foe(c, f, t)); if (g.boss) art.boss(c, g.boss, t); g.waves.forEach(w => art.wave(c, w));
   // hero: 6 poses of 200x200, feet on the bottom edge
-  run += Math.abs(p.vx) * .0011; const f = p.hurt ? 5 : !p.ground ? 4 : Math.abs(p.vx) > 25 ? [1, 2, 3, 2][Math.floor(run * 3) % 4] : 0;
+  const f = p.hurt ? 5 : !p.ground ? 4 : Math.abs(p.vx) > 25 ? [1, 2, 3, 2][Math.floor(run / STRIDE) % 4] : 0;
   if (!(p.inv && !p.hurt && Math.sin(t * 40) > 0)) { c.save(); c.translate(p.x + p.w / 2, p.y + p.h + 1); if (p.dir < 0) c.scale(-1, 1); if (p.coffee) { c.fillStyle = 'rgba(255,214,90,.35)'; c.beginPath(); c.ellipse(0, -27, 26, 34, 0, 0, 7); c.fill(); } const im = sheets[hero]; if (im.naturalWidth) c.drawImage(im, f * 200, 0, 200, 200, -32, -64, 64, 64); c.restore(); }
   for (const q of parts) { c.globalAlpha = Math.min(1, q.t * 3); c.fillStyle = q.col; c.fillRect(q.x - 2, q.y - 2, 4, 4); } c.globalAlpha = 1;
   // HUD
@@ -125,11 +125,11 @@ function draw() {
   const b = g.boss; if (b && !['wait', 'dead'].includes(b.state)) { c.fillStyle = 'rgba(20,30,40,.6)'; c.fillRect(W / 2 - 82, 14, 164, 12); c.fillStyle = b.state === 'tired' ? '#ffd23f' : '#ef4b4b'; c.fillRect(W / 2 - 80, 16, 160 * b.hp / b.max, 8); }
   if (tip?.t > 0) { c.globalAlpha = Math.min(1, tip.t * 2); label(tip.s, W / 2, 62, 18, 'center'); c.globalAlpha = 1; }
 }
-const DT = 1 / 120;
+const DT = 1 / 120, STRIDE = 10; // STRIDE: pixels run per leg pose, bigger = calmer legs
 function frame(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
   if (g) {
-    if (!paused) { acc += dt; while (acc >= DT) { step(g, inp, DT); inp.press = false; acc -= DT; } events(); if (tip) tip.t -= dt; shake -= dt; if (g.state !== 'play') { draw(); finish(); } }
+    if (!paused) { acc += dt; while (acc >= DT) { step(g, inp, DT); inp.press = false; acc -= DT; } events(); if (g.p.ground) run += Math.abs(g.p.vx) * dt; if (tip) tip.t -= dt; shake -= dt; if (g.state !== 'play') { draw(); finish(); } }
     parts = parts.filter(q => (q.t -= dt) > 0 && (q.vy += 600 * dt, q.x += q.vx * dt, q.y += q.vy * dt, true)); draw();
   }
   music(); requestAnimationFrame(frame);
