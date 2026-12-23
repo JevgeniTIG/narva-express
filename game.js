@@ -63,7 +63,7 @@ function panel(html, buttons) {
   for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); }
   $('panel').append(row); $('menu').hidden = false; row.querySelector('button')?.focus({ preventScroll: true });
 }
-function start(n, keep) { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
+function start(n, keep) { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3, HEROES[hero].speed); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
 function pause(on) { paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => pause(false)], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
 function title() {
   paused = true; const saved = Math.min(store.get('level', 0), LEVELS.length - 1);

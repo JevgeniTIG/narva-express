@@ -7,7 +7,7 @@ const FOES = {
 };
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
-export function newGame(level, hearts = 3) {
+export function newGame(level, hearts = 3, speed = 1) {
   const w = level.w, grid = Array.from({ length: ROWS }, () => Array(w).fill(0)); // 1 ground, 2 crate, 3 one-way
   for (const [a, b, row] of level.ground) for (let x = a; x < b; x++) for (let r = row; r < ROWS; r++) grid[r][x] = 1;
   for (const [x, row, n] of level.plats) for (let i = 0; i < n; i++) grid[row][x + i] = 3;
@@ -23,7 +23,7 @@ export function newGame(level, hearts = 3) {
     return { type, ...f, x: x * T, y: row * T - f.h, x0: x * T, y0: row * T - f.h, dir: -1, t: x, alive: true };
   });
   const g = {
-    level, grid, crates, coins, foes, items: [], waves: [], ev: [], t: 0, got: 0, total: coins.length, state: 'play',
+    level, speed, grid, crates, coins, foes, items: [], waves: [], ev: [], t: 0, got: 0, total: coins.length, state: 'play',
     cp: { x: 2 * T, y: 10 * T - 44 }, cpOn: false, hearts, maxHearts: 5,
     p: { x: 2 * T, y: 10 * T - 44, w: 20, h: 44, vx: 0, vy: 0, dir: 1, ground: true, air: 0, buf: 0, inv: 0, hurt: 0, coffee: 0, dbl: false },
     boss: null, goal: level.goal ? { x: level.goal * T, y: 10 * T - 66, w: 130, h: 66 } : null,
@@ -95,7 +95,7 @@ export function step(g, inp, dt) {
   const p = g.p;
   for (const k of ['inv', 'hurt', 'coffee', 'buf', 'air']) p[k] = Math.max(0, p[k] - dt);
   // --- hero
-  const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), top = RUN * (p.coffee ? 1.2 : 1);
+  const want = (inp.right ? 1 : 0) - (inp.left ? 1 : 0), top = RUN * g.speed * (p.coffee ? 1.2 : 1);
   if (!p.hurt) {
     if (want) p.dir = want;
     const acc = (p.ground ? 1500 : 1050) * dt, d = want * top - p.vx;

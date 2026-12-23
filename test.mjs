@@ -1,10 +1,11 @@
-// node test.mjs — a simple bot must finish every level.
+// node test.mjs — a simple bot must finish every level at every hero's speed.
 import assert from 'node:assert';
 import { newGame, step, T } from './sim.js';
 import { LEVELS } from './levels.js';
-const DT = 1 / 120;
-LEVELS.forEach((L, n) => {
-  const g = newGame(L); let falls = 0, hits = 0, held = 0, last = 3;
+import { HEROES } from './heroes.js';
+const DT = 1 / 120, bad = [];
+for (const speed of [...new Set(HEROES.map(h => h.speed))].sort()) LEVELS.forEach((L, n) => {
+  const g = newGame(L, 3, speed); let falls = 0, hits = 0, held = 0, last = 3;
   for (let i = 0; i < 400 / DT && g.state === 'play'; i++) {
     const p = g.p, b = g.boss, fight = b && b.state !== 'wait' && b.state !== 'dead';
     const inp = { left: false, right: true, jump: held > 0, press: false };
@@ -28,7 +29,7 @@ LEVELS.forEach((L, n) => {
     g.ev = [];
     if (g.hearts < 3) g.hearts = 3; // measures whether it can be finished, not whether the bot is careful
   }
-  console.log(`${n + 1}. ${L.name}: ${g.state}, ${g.t.toFixed(0)}s, x=${(g.p.x / T).toFixed(0)}/${L.w}, falls ${falls}, hits ${hits}, coins ${g.got}/${g.total}, boss hp ${g.boss?.hp ?? '-'}`);
-  L.ok = g.state === 'won';
+  console.log(`x${speed} ${n + 1}. ${L.name}: ${g.state}, ${g.t.toFixed(0)}s, x=${(g.p.x / T).toFixed(0)}/${L.w}, falls ${falls}, hits ${hits}, coins ${g.got}/${g.total}, boss hp ${g.boss?.hp ?? '-'}`);
+  if (g.state !== 'won') bad.push(`${L.name} x${speed}`);
 });
-assert(LEVELS.every(l => l.ok), 'some level cannot be finished');
+assert.deepEqual(bad, [], 'some level cannot be finished');
