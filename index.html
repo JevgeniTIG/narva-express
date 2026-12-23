@@ -17,14 +17,23 @@
 .pad{display:none;position:fixed;bottom:calc(16px + var(--b));width:74px;height:74px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff80;place-items:center;font-size:28px;z-index:1}.touch .pad{display:grid}.pad.on{background:#ffffff90}
 #b-left{left:calc(16px + var(--l))}#b-right{left:calc(108px + var(--l))}#b-jump{right:calc(20px + var(--r));width:88px;height:88px}
 #menu{position:fixed;inset:0;display:grid;grid-template-columns:minmax(0,1fr);place-items:center;background:#101a23a6;padding:12px;overflow:auto;touch-action:pan-x pan-y;z-index:2}#menu[hidden]{display:none}
-#panel{background:#1d2c39;border-radius:20px;padding:18px 24px;max-width:560px;text-align:center;box-shadow:0 12px 40px #0008}h1,h2{margin:0;line-height:1.15}h1{font-size:30px;color:#ffd23f}p{margin:8px 0}ol{text-align:left;margin:10px 0;padding-left:24px}li{margin:6px 0}.small{font-size:14px;color:#c3d0da}
+#panel{background:#1d2c39;border-radius:20px;padding:18px 24px;max-width:790px;text-align:center;box-shadow:0 12px 40px #0008}h1,h2{margin:0;line-height:1.15}h1{font-size:30px;color:#ffd23f}p{margin:8px 0}ol{text-align:left;margin:10px 0;padding-left:24px}li{margin:6px 0}.small{font-size:14px;color:#c3d0da}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}.row button{background:#ffd23f;color:#1d2c39;padding:12px 20px;border-radius:12px;min-height:46px}.row button+button{background:#38506280;color:#fff}
-#heroes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.card{width:112px;padding:8px;border-radius:14px;background:#2b3f4f;border:3px solid transparent;font-weight:700;font-size:14px}.card[aria-checked=true]{border-color:#ffd23f}.card canvas{display:block;width:92px;height:92px;margin:0 auto 4px}.soon{border:3px dashed #56707f;color:#9db0bd;display:grid;place-content:center}.soon b{font-size:40px;display:block}
+#heroes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.card{width:112px;padding:8px;border-radius:14px;background:#2b3f4f;border:3px solid transparent;font-weight:700;font-size:14px}.card[aria-checked=true]{border-color:#ffd23f}.card canvas{display:block;width:92px;height:92px;margin:0 auto 4px}
 @media(max-width:430px){#heroes{gap:8px}.card{width:92px;padding:5px;font-size:13px}.card canvas{width:66px;height:66px}}
-@media(max-height:430px),(orientation:portrait) and (pointer:coarse) and (max-width:430px){#panel{padding:10px 20px;max-width:min(680px,100%)}h1{font-size:24px}.card canvas{width:66px;height:66px}.card{padding:5px;width:88px;flex:none}#heroes{gap:8px;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;scrollbar-width:none}.soon{display:none}p{margin:4px 0}.small{font-size:12px}.row{margin-top:6px}}
+@media(max-height:430px),(orientation:portrait) and (pointer:coarse) and (max-width:430px){#panel{padding:10px 20px;max-width:min(680px,100%)}h1{font-size:24px}.card canvas{width:66px;height:66px}.card{padding:5px;width:88px;flex:none}#heroes{gap:8px;flex-wrap:nowrap;justify-content:safe center;overflow-x:auto;scrollbar-width:none}p{margin:4px 0}.small{font-size:12px}.row{margin-top:6px}}
+/* install page for phone browsers (install.js) */
+#web{position:fixed;inset:0;overflow:auto;touch-action:pan-y;display:flex;flex-direction:column;align-items:center;justify-content:safe center;gap:10px;text-align:center;padding:calc(16px + env(safe-area-inset-top)) 22px calc(16px + env(safe-area-inset-bottom));background:linear-gradient(#2d6d93,#16212b 65%)}
+#web.left,#web.right{inset:auto;top:50%;left:50%;width:100vh;width:100dvh;height:100vw;transform:translate(-50%,-50%) rotate(-90deg);touch-action:pan-x;padding:16px}#web.right{transform:translate(-50%,-50%) rotate(90deg)}
+#web img{border-radius:22px}#web>p,#how{max-width:420px;margin:0}#how{background:#1d2c39;border-radius:18px;padding:16px 20px;width:100%}#how button{background:#ffd23f;color:#1d2c39;padding:14px 28px;border-radius:14px;font-size:20px}#how b{font-size:18px;color:#ffd23f}#how p{margin:10px 0 0}
+.crowd{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));width:100%;max-width:360px}.crowd i{aspect-ratio:1;background-size:600% 100%}
 </style></head><body>
 <div id="app"><canvas id="c" role="img" aria-label="Игра: герой бежит по Нарве и Таллину"></canvas>
 <div class="top"><button id="b-mute" aria-label="Звук">🔊</button><button id="b-pause" aria-label="Пауза">⏸</button></div>
 <div class="pad" id="b-left">◀</div><div class="pad" id="b-right">▶</div><div class="pad" id="b-jump">▲</div>
 <div id="menu"><div id="panel"></div></div></div>
-<script type="module" src="game.js"></script></body></html>
+<script>
+const phone = matchMedia('(pointer: coarse)').matches, installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, web = phone && !installed;
+if (web) addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installPrompt = e; });
+import(web ? './install.js' : './game.js');
+</script></body></html>

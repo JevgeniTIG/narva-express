@@ -17,21 +17,12 @@ function resize() {
 }
 new ResizeObserver(resize).observe($('app')); resize();
 
-// --- phone: full screen, landscape, no zoom, "install as an app"
+// --- phone: full screen, landscape, no zoom (runs only when installed, see install.js)
 const phone = matchMedia('(pointer: coarse)').matches, root = document.documentElement;
-const installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
-const pad = /iPad/.test(navigator.userAgent) || (!/Android/.test(navigator.userAgent) && /Mac/.test(navigator.platform) && navigator.maxTouchPoints > 1), ios = pad || /iPhone|iPod/.test(navigator.userAgent);
-let install = null, first = phone && !installed && !store.get('seen', false); // first visit on a phone: only the way to install, no "play"
-store.set('seen', true);
-if (first) document.body.append($('menu')); // outside the turned #app: instructions read the way the phone is held
 function full() { // needs a tap; iPhone has no such API, there the home-screen icon does it
   if (!phone || document.fullscreenElement || !root.requestFullscreen) return;
   root.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* refused: the page still turns itself */ });
 }
-addEventListener('beforeinstallprompt', e => { if (!phone) return; e.preventDefault(); install = e; if (!$('menu').hidden && (first || $('heroes'))) title(); });
-addEventListener('appinstalled', () => { install = null; if (first) panel('<h1>Готово!</h1><p>Закрой браузер и открой «Нарву» с иконки на главном экране.</p>', []); });
-addEventListener('resize', () => { if (first && document.querySelector('#panel ol')) title(); });
-const ask = async () => { const e = install; install = null; await e.prompt(); if ((await e.userChoice).outcome === 'dismissed' && first) title(); };
 for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 document.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button, #menu')) e.preventDefault(); }, { passive: false });
 
@@ -83,20 +74,12 @@ function panel(html, buttons) {
   $('panel').append(row); $('menu').hidden = false; row.querySelector('button')?.focus({ preventScroll: true });
 }
 function start(n, keep) { full(); ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3, HEROES[hero].speed); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
-function pause(on) { if (first) return; paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => { full(); pause(false); }], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
-function howto() { // where the browser can't ask by itself (always on iPhone), show the way
-  const upright = innerHeight > innerWidth && !pad, share = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
-  const steps = ios ? `<ol>${upright ? `<li>Открой меню слева от адреса и нажми ${share} «Поделиться»</li><li>Нажми «Ещё» в нижнем ряду</li>` : `<li>Нажми ${share} «Поделиться» вверху справа</li><li>Пролистай меню вниз, под круглые значки</li>`}<li>Выбери «На экран „Домой“» и нажми «Добавить»</li></ol>` : '<ol><li>Открой меню браузера ⋮</li><li>Выбери «Установить приложение» или «Добавить на главный экран»</li><li>Подтверди и открой игру с иконки</li></ol>';
-  const note = `<p class="small">${ios ? 'Нужен Safari. ' : install ? '' : 'Нужен Chrome. '}Игра появится среди приложений и откроется на весь экран.</p>`;
-  if (first) panel(`<h1>Нарва Экспресс</h1><p><b>Сначала установи игру на телефон</b></p>${install ? '' : steps}${note}`, install ? [['📲 Установить', ask]] : []);
-  else panel(`<h2>Как установить игру</h2>${steps}${note}`, [['Понятно', title]]);
-}
+function pause(on) { paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => { full(); pause(false); }], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
 function title() {
-  paused = true; if (first) return howto(); const saved = Math.min(store.get('level', 0), LEVELS.length - 1);
+  paused = true; const saved = Math.min(store.get('level', 0), LEVELS.length - 1);
   panel('<h1>Нарва Экспресс</h1><p>Из Нарвы в Таллин бегом. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div><p class="small">' + (phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.') + ' Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>',
-    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }], ...(install ? [['📲 Установить', ask]] : phone && !installed && ios ? [['📲 Установить', howto]] : [])]);
+    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }]]);
   HEROES.forEach((h, i) => { const b = document.createElement('button'), k = document.createElement('canvas'); k.width = 200; k.height = 200; b.className = 'card'; b.setAttribute('role', 'radio'); b.append(k, h.name); const pick = () => { hero = i; store.set('hero', h.id); mark(); }; b.onclick = pick; const d = () => k.getContext('2d').drawImage(sheets[i], 0, 0); sheets[i].complete ? d() : sheets[i].addEventListener('load', d); $('heroes').append(b); });
-  const soon = document.createElement('div'); soon.className = 'card soon'; soon.innerHTML = '<b>?</b>Скоро'; $('heroes').append(soon);
   const mark = () => document.querySelectorAll('button.card').forEach((b, i) => b.setAttribute('aria-checked', i === hero)); mark();
   $('heroes').children[hero].scrollIntoView({ block: 'nearest', inline: 'center' });
 }
