@@ -125,7 +125,7 @@ function draw() {
   const b = g.boss; if (b && !['wait', 'dead'].includes(b.state)) { c.fillStyle = 'rgba(20,30,40,.6)'; c.fillRect(W / 2 - 82, 14, 164, 12); c.fillStyle = b.state === 'tired' ? '#ffd23f' : '#ef4b4b'; c.fillRect(W / 2 - 80, 16, 160 * b.hp / b.max, 8); if (b.state === 'tired') label('Прыгай на голову!', Math.max(80, Math.min(W - 80, b.x + b.w / 2 - cam)), b.y - 26, 15, 'center'); }
   if (tip?.t > 0) { c.globalAlpha = Math.min(1, tip.t * 2); label(tip.s, W / 2, 62, 18, 'center'); c.globalAlpha = 1; }
 }
-const DT = 1 / 120, STRIDE = 10; // STRIDE: pixels run per leg pose, bigger = calmer legs
+const DT = 1 / 120, STRIDE = 28; // STRIDE: pixels run per leg pose, bigger = calmer legs
 function frame(now) {
   const dt = Math.min(.05, (now - prev) / 1000); prev = now;
   if (g) {
