@@ -4,7 +4,7 @@ import { HEROES } from './heroes.js';
 import * as art from './art.js';
 
 const $ = id => document.getElementById(id), cv = $('c'), c = cv.getContext('2d');
-let g = null, lv = 0, hero = 0, W = 640, sc = 1, cam = 0, paused = true, parts = [], tip = null, seen = new Set(), run = 0, acc = 0, prev = 0, shake = 0, coins = 0, timer = 0;
+let g = null, lv = 0, hero = 0, W = 640, sc = 1, cam = 0, paused = true, parts = [], tip = null, seen = new Set(), run = 0, acc = 0, prev = 0, hud = 0, shake = 0, coins = 0, timer = 0;
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('narva-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('narva-' + k, JSON.stringify(v)); } catch { /* private mode: progress is not kept */ } } };
 const sheets = HEROES.map(h => { const i = new Image(); i.src = `heroes/${h.id}.png`; return i; });
 
@@ -13,6 +13,7 @@ function resize() {
   const cw = $('app').clientWidth, ch = $('app').clientHeight;
   const viewW = Math.max(400, Math.min(820, H * cw / ch)), px = Math.min(devicePixelRatio || 1, 2), k = Math.min(cw / viewW, ch / H);
   W = viewW; sc = k * px; cv.width = Math.round(W * sc); cv.height = Math.round(H * sc); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
+  hud = Math.max(0, $('b-left').offsetLeft - 16 - cv.offsetLeft) / k; // keeps hearts and coins clear of the camera cutout
 }
 new ResizeObserver(resize).observe($('app')); resize();
 
@@ -133,8 +134,8 @@ function draw() {
   for (const q of parts) { c.globalAlpha = Math.min(1, q.t * 3); c.fillStyle = q.col; c.fillRect(q.x - 2, q.y - 2, 4, 4); } c.globalAlpha = 1;
   // HUD
   c.setTransform(sc, 0, 0, sc, 0, 0); c.textAlign = 'left'; c.lineJoin = 'round'; const label = (s, x, y, size, al = 'left') => { c.font = `800 ${size}px system-ui, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.strokeStyle = 'rgba(20,30,40,.75)'; c.strokeText(s, x, y); c.fillStyle = '#fff'; c.fillText(s, x, y); };
-  for (let i = 0; i < Math.max(3, g.hearts); i++) { const x = 14 + i * 21, y = 13; c.fillStyle = i < g.hearts ? '#ef4b4b' : 'rgba(20,30,40,.35)'; c.beginPath(); c.moveTo(x + 8, y + 15); c.bezierCurveTo(x - 6, y + 4, x + 2, y - 5, x + 8, y + 2); c.bezierCurveTo(x + 14, y - 5, x + 22, y + 4, x + 8, y + 15); c.fill(); }
-  art.coin(c, { x: 13, y: 35 }, 0); label(g.got, 34, 49, 15); if (p.coffee) label(`☕ ${Math.ceil(p.coffee)}`, 14, 72, 14);
+  for (let i = 0; i < Math.max(3, g.hearts); i++) { const x = hud + 14 + i * 21, y = 13; c.fillStyle = i < g.hearts ? '#ef4b4b' : 'rgba(20,30,40,.35)'; c.beginPath(); c.moveTo(x + 8, y + 15); c.bezierCurveTo(x - 6, y + 4, x + 2, y - 5, x + 8, y + 2); c.bezierCurveTo(x + 14, y - 5, x + 22, y + 4, x + 8, y + 15); c.fill(); }
+  art.coin(c, { x: hud + 13, y: 35 }, 0); label(g.got, hud + 34, 49, 15); if (p.coffee) label(`☕ ${Math.ceil(p.coffee)}`, hud + 14, 72, 14);
   const b = g.boss; if (b && !['wait', 'dead'].includes(b.state)) { c.fillStyle = 'rgba(20,30,40,.6)'; c.fillRect(W / 2 - 82, 14, 164, 12); c.fillStyle = b.state === 'tired' ? '#ffd23f' : '#ef4b4b'; c.fillRect(W / 2 - 80, 16, 160 * b.hp / b.max, 8); if (b.state === 'tired') label('Прыгай на голову!', Math.max(80, Math.min(W - 80, b.x + b.w / 2 - cam)), b.y - 26, 15, 'center'); }
   if (tip?.t > 0) { c.globalAlpha = Math.min(1, tip.t * 2); label(tip.s, W / 2, 62, 18, 'center'); c.globalAlpha = 1; }
 }

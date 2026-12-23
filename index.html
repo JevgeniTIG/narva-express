@@ -10,6 +10,8 @@
 #app{position:fixed;inset:0;overflow:hidden;--t:env(safe-area-inset-top);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left)}
 /* a phone held upright gets the whole game turned on its side, so it is always landscape */
 @media(orientation:portrait) and (pointer:coarse){#app{inset:auto;top:0;left:100%;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);--t:env(safe-area-inset-right);--r:env(safe-area-inset-bottom);--b:env(safe-area-inset-left);--l:env(safe-area-inset-top)}}
+/* opened from the home-screen icon: iOS leaves the status bar out of dvh, though the page lies under it */
+@media(orientation:portrait) and (pointer:coarse) and (display-mode:standalone),(orientation:portrait) and (pointer:coarse) and (display-mode:fullscreen){#app{width:100vh}}
 #c{display:block;margin:0 auto}button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .top{position:fixed;top:calc(8px + var(--t));right:calc(8px + var(--r));display:flex;gap:8px;z-index:3}.top button{width:44px;height:44px;border-radius:12px;background:#16212b99;font-size:18px}
 .pad{display:none;position:fixed;bottom:calc(16px + var(--b));width:74px;height:74px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff80;place-items:center;font-size:28px;z-index:1}.touch .pad{display:grid}.pad.on{background:#ffffff90}
