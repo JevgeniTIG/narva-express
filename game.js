@@ -89,7 +89,7 @@ function events() {
   for (const [e, x, y, a] of g.ev) {
     SFX[e]?.();
     if (e === 'coin') puff(x, y, 5, '#ffe27a', 60); if (e === 'crate') puff(x, y, 12, '#b98549'); if (e === 'stomp') puff(x, y, 9, '#fff'); if (e === 'slam') { puff(x, y, 16, '#cbbf9f', 170); shake = .3; } if (e === 'bossdead') { puff(x, y, 50, '#ffd45e', 260); shake = .6; }
-    if (e === 'power') tip = { s: a === 'm' ? 'Лисичка: +1 жизнь' : 'Кофе: двойной прыжок!', t: 1.8 }; if (e === 'check') tip = { s: 'Контрольная точка', t: 1.5 }; if (e === 'boss') tip = { s: g.boss.type === 'golem' ? 'Страж бастиона! Бей, когда устал' : 'Штормовая чайка! Бей, когда села', t: 3 };
+    if (e === 'power') tip = { s: a === 'm' ? 'Лисичка: +1 жизнь' : 'Кофе: двойной прыжок!', t: 1.8 }; if (e === 'check') tip = { s: 'Контрольная точка', t: 1.5 }; if (e === 'boss') tip = { s: g.boss.type === 'golem' ? 'Страж бастиона! Жди, пока устанет' : 'Штормовая чайка! Жди, пока сядет', t: 3.5 }; if (e === 'clank' && g.boss && !['wait', 'dead', 'tired'].includes(g.boss.state)) tip = { s: g.boss.type === 'golem' ? 'Рано! Жди, пока устанет' : 'Рано! Жди, пока сядет', t: 1.5 };
   }
   g.ev = [];
 }
@@ -122,7 +122,7 @@ function draw() {
   c.setTransform(sc, 0, 0, sc, 0, 0); c.textAlign = 'left'; c.lineJoin = 'round'; const label = (s, x, y, size, al = 'left') => { c.font = `800 ${size}px system-ui, sans-serif`; c.textAlign = al; c.lineWidth = 4; c.strokeStyle = 'rgba(20,30,40,.75)'; c.strokeText(s, x, y); c.fillStyle = '#fff'; c.fillText(s, x, y); };
   for (let i = 0; i < Math.max(3, g.hearts); i++) { const x = 14 + i * 21, y = 13; c.fillStyle = i < g.hearts ? '#ef4b4b' : 'rgba(20,30,40,.35)'; c.beginPath(); c.moveTo(x + 8, y + 15); c.bezierCurveTo(x - 6, y + 4, x + 2, y - 5, x + 8, y + 2); c.bezierCurveTo(x + 14, y - 5, x + 22, y + 4, x + 8, y + 15); c.fill(); }
   art.coin(c, { x: 13, y: 35 }, 0); label(g.got, 34, 49, 15); if (p.coffee) label(`☕ ${Math.ceil(p.coffee)}`, 14, 72, 14);
-  const b = g.boss; if (b && !['wait', 'dead'].includes(b.state)) { c.fillStyle = 'rgba(20,30,40,.6)'; c.fillRect(W / 2 - 82, 14, 164, 12); c.fillStyle = b.state === 'tired' ? '#ffd23f' : '#ef4b4b'; c.fillRect(W / 2 - 80, 16, 160 * b.hp / b.max, 8); }
+  const b = g.boss; if (b && !['wait', 'dead'].includes(b.state)) { c.fillStyle = 'rgba(20,30,40,.6)'; c.fillRect(W / 2 - 82, 14, 164, 12); c.fillStyle = b.state === 'tired' ? '#ffd23f' : '#ef4b4b'; c.fillRect(W / 2 - 80, 16, 160 * b.hp / b.max, 8); if (b.state === 'tired') label('Прыгай на голову!', Math.max(80, Math.min(W - 80, b.x + b.w / 2 - cam)), b.y - 26, 15, 'center'); }
   if (tip?.t > 0) { c.globalAlpha = Math.min(1, tip.t * 2); label(tip.s, W / 2, 62, 18, 'center'); c.globalAlpha = 1; }
 }
 const DT = 1 / 120, STRIDE = 10; // STRIDE: pixels run per leg pose, bigger = calmer legs

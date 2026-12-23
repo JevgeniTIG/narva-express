@@ -2,4 +2,6 @@
 export const HEROES = [
   { id: 'hero1', name: 'Пахомчик' },
   { id: 'hero2', name: 'Серёжка' },
+  { id: 'hero4', name: 'Антоха' },
+  { id: 'hero5', name: 'Димсон' },
 ];
