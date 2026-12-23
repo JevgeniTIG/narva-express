@@ -8,13 +8,26 @@ let g = null, lv = 0, hero = 0, W = 640, sc = 1, cam = 0, paused = true, parts =
 const store = { get: (k, d) => { try { return JSON.parse(localStorage.getItem('narva-' + k)) ?? d; } catch { return d; } }, set: (k, v) => { try { localStorage.setItem('narva-' + k, JSON.stringify(v)); } catch { /* private mode: progress is not kept */ } } };
 const sheets = HEROES.map(h => { const i = new Image(); i.src = `heroes/${h.id}.png`; return i; });
 
-// --- screen size: the canvas fills landscape screens; in portrait it sits above the buttons
+// --- screen size: #app is always landscape on phones (see index.html), the canvas fills it
 function resize() {
-  const portrait = innerHeight > innerWidth, ch = portrait ? Math.round(innerHeight * .62) : innerHeight, cw = innerWidth;
+  const cw = $('app').clientWidth, ch = $('app').clientHeight;
   const viewW = Math.max(400, Math.min(820, H * cw / ch)), px = Math.min(devicePixelRatio || 1, 2), k = Math.min(cw / viewW, ch / H);
   W = viewW; sc = k * px; cv.width = Math.round(W * sc); cv.height = Math.round(H * sc); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
 }
-addEventListener('resize', resize); resize();
+new ResizeObserver(resize).observe($('app')); resize();
+
+// --- phone: full screen, landscape, no zoom, "install as an app"
+const phone = matchMedia('(pointer: coarse)').matches, root = document.documentElement;
+const installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches;
+let install = null;
+function full() { // needs a tap; iPhone has no such API, there the home-screen icon does it
+  if (!phone || document.fullscreenElement || !root.requestFullscreen) return;
+  root.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* refused: the page still turns itself */ });
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (!$('menu').hidden && $('heroes')) title(); });
+addEventListener('appinstalled', () => { install = null; });
+for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
+document.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button, #menu')) e.preventDefault(); }, { passive: false });
 
 // --- sound: original little tune and effects, synthesised
 let ac, mute = store.get('mute', false), beat = 0, nextNote = 0;
@@ -46,14 +59,14 @@ const touches = new Map();
 function pads() { // recomputed from all fingers, so sliding between buttons works
   const on = { left: false, right: false, jump: false };
   for (const [x, y] of touches.values()) for (const k in on) { const r = $('b-' + k).getBoundingClientRect(), m = 14; if (x > r.left - m && x < r.right + m && y > r.top - m && y < r.bottom + m) on[k] = true; }
-  if (on.left && on.right) { const [x] = [...touches.values()][0]; on[x < $('b-right').getBoundingClientRect().left ? 'right' : 'left'] = false; }
+  if (on.left && on.right) { const [x, y] = [...touches.values()][0], far = k => { const r = $('b-' + k).getBoundingClientRect(); return Math.hypot(x - r.left - r.width / 2, y - r.top - r.height / 2); }; on[far('left') < far('right') ? 'right' : 'left'] = false; }
   if (on.jump && !inp.jump) inp.press = true;
   for (const k in on) { inp[k] = on[k]; $('b-' + k).classList.toggle('on', on[k]); }
 }
 addEventListener('pointerdown', e => { if (e.pointerType === 'mouse' && !e.target.closest('.pad')) return; document.body.classList.add('touch'); if (paused) return; touches.set(e.pointerId, [e.clientX, e.clientY]); pads(); });
 addEventListener('pointermove', e => { if (touches.has(e.pointerId)) { touches.set(e.pointerId, [e.clientX, e.clientY]); pads(); } });
 for (const n of ['pointerup', 'pointercancel']) addEventListener(n, e => { if (touches.delete(e.pointerId)) pads(); });
-if (matchMedia('(pointer: coarse)').matches) document.body.classList.add('touch');
+if (phone) document.body.classList.add('touch');
 addEventListener('contextmenu', e => e.preventDefault());
 document.addEventListener('visibilitychange', () => { if (document.hidden && g?.state === 'play' && !paused) pause(true); });
 
@@ -63,12 +76,12 @@ function panel(html, buttons) {
   for (const [label, fn] of buttons) { const b = document.createElement('button'); b.textContent = label; b.onclick = fn; row.append(b); }
   $('panel').append(row); $('menu').hidden = false; row.querySelector('button')?.focus({ preventScroll: true });
 }
-function start(n, keep) { ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3, HEROES[hero].speed); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
-function pause(on) { paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => pause(false)], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
+function start(n, keep) { full(); ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3, HEROES[hero].speed); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
+function pause(on) { paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => { full(); pause(false); }], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
 function title() {
   paused = true; const saved = Math.min(store.get('level', 0), LEVELS.length - 1);
-  panel('<h1>Нарва Экспресс</h1><p>Из Нарвы в Таллин бегом. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div><p class="small">⬅️ ➡️ бег, пробел или ⬆️ прыжок. Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>',
-    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }]]);
+  panel('<h1>Нарва Экспресс</h1><p>Из Нарвы в Таллин бегом. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div><p class="small">' + (phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.') + ' Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>' + (phone && !installed && !root.requestFullscreen ? '<p class="small">📲 На весь экран: «Поделиться» → «На экран „Домой“»</p>' : ''),
+    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }], ...(install ? [['📲 Установить', () => { install.prompt(); install = null; }]] : [])]);
   HEROES.forEach((h, i) => { const b = document.createElement('button'), k = document.createElement('canvas'); k.width = 200; k.height = 200; b.className = 'card'; b.setAttribute('role', 'radio'); b.append(k, h.name); const pick = () => { hero = i; store.set('hero', h.id); mark(); }; b.onclick = pick; const d = () => k.getContext('2d').drawImage(sheets[i], 0, 0); sheets[i].complete ? d() : sheets[i].addEventListener('load', d); $('heroes').append(b); });
   const soon = document.createElement('div'); soon.className = 'card soon'; soon.innerHTML = '<b>?</b>Скоро'; $('heroes').append(soon);
   const mark = () => document.querySelectorAll('button.card').forEach((b, i) => b.setAttribute('aria-checked', i === hero)); mark();

@@ -1,24 +1,28 @@
 <!DOCTYPE html>
 <html lang="ru"><head><meta charset="utf-8"><title>Нарва Экспресс</title>
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#16212b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"><meta name="theme-color" content="#16212b"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Нарва">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icons/180.png">
 <meta name="description" content="Бесплатный платформер: из Нарвы в Таллин бегом.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏰</text></svg>">
 <style>
 *{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:#16212b;color:#fff;font:16px/1.4 system-ui,sans-serif;touch-action:none;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+*{touch-action:inherit}
+#app{position:fixed;inset:0;overflow:hidden;--t:env(safe-area-inset-top);--r:env(safe-area-inset-right);--b:env(safe-area-inset-bottom);--l:env(safe-area-inset-left)}
+/* a phone held upright gets the whole game turned on its side, so it is always landscape */
+@media(orientation:portrait) and (pointer:coarse){#app{inset:auto;top:0;left:100%;width:100vh;width:100dvh;height:100vw;transform-origin:0 0;transform:rotate(90deg);--t:env(safe-area-inset-right);--r:env(safe-area-inset-bottom);--b:env(safe-area-inset-left);--l:env(safe-area-inset-top)}}
 #c{display:block;margin:0 auto}button{font:inherit;font-weight:700;color:inherit;border:0;cursor:pointer}button:focus-visible{outline:3px solid #fff;outline-offset:2px}
-.top{position:fixed;top:calc(8px + env(safe-area-inset-top));right:calc(8px + env(safe-area-inset-right));display:flex;gap:8px;z-index:3}.top button{width:44px;height:44px;border-radius:12px;background:#16212b99;font-size:18px}
-.pad{display:none;position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));width:74px;height:74px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff80;place-items:center;font-size:28px;z-index:1}.touch .pad{display:grid}.pad.on{background:#ffffff90}
-#b-left{left:calc(16px + env(safe-area-inset-left))}#b-right{left:calc(108px + env(safe-area-inset-left))}#b-jump{right:calc(20px + env(safe-area-inset-right));width:88px;height:88px}
-@media(orientation:portrait){.pad{bottom:calc(9vh + env(safe-area-inset-bottom))}}
-#menu{position:fixed;inset:0;display:grid;place-items:center;background:#101a23a6;padding:12px;overflow:auto;touch-action:pan-y;z-index:2}#menu[hidden]{display:none}
+.top{position:fixed;top:calc(8px + var(--t));right:calc(8px + var(--r));display:flex;gap:8px;z-index:3}.top button{width:44px;height:44px;border-radius:12px;background:#16212b99;font-size:18px}
+.pad{display:none;position:fixed;bottom:calc(16px + var(--b));width:74px;height:74px;border-radius:50%;background:#ffffff38;border:2px solid #ffffff80;place-items:center;font-size:28px;z-index:1}.touch .pad{display:grid}.pad.on{background:#ffffff90}
+#b-left{left:calc(16px + var(--l))}#b-right{left:calc(108px + var(--l))}#b-jump{right:calc(20px + var(--r));width:88px;height:88px}
+#menu{position:fixed;inset:0;display:grid;place-items:center;background:#101a23a6;padding:12px;overflow:auto;touch-action:pan-x pan-y;z-index:2}#menu[hidden]{display:none}
 #panel{background:#1d2c39;border-radius:20px;padding:18px 24px;max-width:560px;text-align:center;box-shadow:0 12px 40px #0008}h1,h2{margin:0;line-height:1.15}h1{font-size:30px;color:#ffd23f}p{margin:8px 0}.small{font-size:14px;color:#c3d0da}
 .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:12px}.row button{background:#ffd23f;color:#1d2c39;padding:12px 20px;border-radius:12px;min-height:46px}.row button+button{background:#38506280;color:#fff}
 #heroes{display:flex;flex-wrap:wrap;gap:12px;justify-content:center}.card{width:112px;padding:8px;border-radius:14px;background:#2b3f4f;border:3px solid transparent;font-weight:700;font-size:14px}.card[aria-checked=true]{border-color:#ffd23f}.card canvas{display:block;width:92px;height:92px;margin:0 auto 4px}.soon{border:3px dashed #56707f;color:#9db0bd;display:grid;place-content:center}.soon b{font-size:40px;display:block}
 @media(max-width:430px){#heroes{gap:8px}.card{width:92px;padding:5px;font-size:13px}.card canvas{width:66px;height:66px}}
-@media(max-height:430px){#panel{padding:10px 20px;max-width:680px}h1{font-size:24px}.card canvas{width:66px;height:66px}.card{padding:5px;width:96px}p{margin:4px 0}.small{font-size:12px}.row{margin-top:6px}}
+@media(max-height:430px),(orientation:portrait) and (pointer:coarse) and (max-width:430px){#panel{padding:10px 20px;max-width:680px}h1{font-size:24px}.card canvas{width:66px;height:66px}.card{padding:5px;width:88px}#heroes{gap:8px}.soon{display:none}p{margin:4px 0}.small{font-size:12px}.row{margin-top:6px}}
 </style></head><body>
-<canvas id="c" role="img" aria-label="Игра: герой бежит по Нарве и Таллину"></canvas>
+<div id="app"><canvas id="c" role="img" aria-label="Игра: герой бежит по Нарве и Таллину"></canvas>
 <div class="top"><button id="b-mute" aria-label="Звук">🔊</button><button id="b-pause" aria-label="Пауза">⏸</button></div>
 <div class="pad" id="b-left">◀</div><div class="pad" id="b-right">▶</div><div class="pad" id="b-jump">▲</div>
-<div id="menu"><div id="panel"></div></div>
+<div id="menu"><div id="panel"></div></div></div>
 <script type="module" src="game.js"></script></body></html>
