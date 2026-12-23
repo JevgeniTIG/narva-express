@@ -7,4 +7,6 @@ export const HEROES = [
   { id: 'hero4', name: 'Антоха', speed: 1.2 },
   { id: 'hero5', name: 'Димсон', speed: 0.88 },
   { id: 'hero6', name: 'Юрочка', speed: 1.1 },
+  { id: 'hero7', name: 'Рыжая', speed: 1 },
+  { id: 'hero8', name: 'Кондитер', speed: 1 },
 ];

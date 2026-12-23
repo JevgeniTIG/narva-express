@@ -90,6 +90,7 @@ function title() {
   HEROES.forEach((h, i) => { const b = document.createElement('button'), k = document.createElement('canvas'); k.width = 200; k.height = 200; b.className = 'card'; b.setAttribute('role', 'radio'); b.append(k, h.name); const pick = () => { hero = i; store.set('hero', h.id); mark(); }; b.onclick = pick; const d = () => k.getContext('2d').drawImage(sheets[i], 0, 0); sheets[i].complete ? d() : sheets[i].addEventListener('load', d); $('heroes').append(b); });
   const soon = document.createElement('div'); soon.className = 'card soon'; soon.innerHTML = '<b>?</b>Скоро'; $('heroes').append(soon);
   const mark = () => document.querySelectorAll('button.card').forEach((b, i) => b.setAttribute('aria-checked', i === hero)); mark();
+  $('heroes').children[hero].scrollIntoView({ block: 'nearest', inline: 'center' });
 }
 function finish() {
   paused = true; clear();
