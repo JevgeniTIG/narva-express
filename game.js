@@ -11,7 +11,7 @@ const sheets = HEROES.map(h => { const i = new Image(); i.src = `heroes/${h.id}.
 // --- screen size: #app is always landscape on phones (see index.html), the canvas fills it
 function resize() {
   const cw = $('app').clientWidth, ch = $('app').clientHeight;
-  const viewW = Math.max(400, Math.min(820, H * cw / ch)), px = Math.min(devicePixelRatio || 1, 2), k = Math.min(cw / viewW, ch / H);
+  const viewW = Math.max(400, Math.min(1200, H * cw / ch)), px = Math.min(devicePixelRatio || 1, 2), k = Math.min(cw / viewW, ch / H);
   W = viewW; sc = k * px; cv.width = Math.round(W * sc); cv.height = Math.round(H * sc); cv.style.width = W * k + 'px'; cv.style.height = H * k + 'px';
   hud = Math.max(0, $('b-left').offsetLeft - 16 - cv.offsetLeft) / k; // keeps hearts and coins clear of the camera cutout
 }
@@ -25,7 +25,7 @@ function full() { // needs a tap; iPhone has no such API, there the home-screen 
   if (!phone || document.fullscreenElement || !root.requestFullscreen) return;
   root.requestFullscreen({ navigationUI: 'hide' }).then(() => screen.orientation?.lock?.('landscape')).catch(() => { /* refused: the page still turns itself */ });
 }
-addEventListener('beforeinstallprompt', e => { e.preventDefault(); install = e; if (!$('menu').hidden && $('heroes')) title(); });
+addEventListener('beforeinstallprompt', e => { if (!phone) return; e.preventDefault(); install = e; if (!$('menu').hidden && $('heroes')) title(); });
 addEventListener('appinstalled', () => { install = null; });
 for (const n of ['gesturestart', 'dblclick']) document.addEventListener(n, e => e.preventDefault());
 document.addEventListener('touchstart', e => { if (e.cancelable && !e.target.closest('button, #menu')) e.preventDefault(); }, { passive: false });
@@ -79,10 +79,14 @@ function panel(html, buttons) {
 }
 function start(n, keep) { full(); ac ??= new (window.AudioContext || window.webkitAudioContext)(); ac.resume(); lv = n; g = newGame(LEVELS[n], keep ? Math.max(3, g.hearts) : 3, HEROES[hero].speed); parts = []; seen = new Set(); cam = 0; beat = 0; clear(); touches.clear(); $('menu').hidden = true; paused = false; tip = { s: `${LEVELS[n].city} · ${LEVELS[n].name}`, t: 2.6 }; }
 function pause(on) { paused = on; clear(); touches.clear(); if (on) panel('<h2>Пауза</h2>', [['Продолжить', () => { full(); pause(false); }], ['Сначала уровень', () => start(lv)], ['Выбор героя', title]]); else $('menu').hidden = true; }
+function howto() { // iPhone lets only the person add a page to the home screen, so show the way
+  const upright = innerHeight > innerWidth, share = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px"><path d="M12 15V3M8 7l4-4 4 4M7 11H5v10h14V11h-2"/></svg>';
+  panel(`<h2>Как установить на iPhone</h2><ol>${upright ? `<li>Открой меню слева от адреса и нажми ${share} «Поделиться»</li><li>Нажми «Ещё» в нижнем ряду</li>` : `<li>Нажми ${share} «Поделиться» вверху справа</li><li>Пролистай меню вниз, под круглые значки</li>`}<li>Выбери «На экран „Домой“» и нажми «Добавить»</li></ol><p class="small">Нужен Safari. Игра появится среди приложений и откроется на весь экран.</p>`, [['Понятно', title]]);
+}
 function title() {
   paused = true; const saved = Math.min(store.get('level', 0), LEVELS.length - 1);
-  panel('<h1>Нарва Экспресс</h1><p>Из Нарвы в Таллин бегом. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div><p class="small">' + (phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.') + ' Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>' + (phone && !installed && !root.requestFullscreen ? '<p class="small">📲 На весь экран: «Поделиться» → «Ещё» → «На экран „Домой“»</p>' : ''),
-    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }], ...(install ? [['📲 Установить', () => { install.prompt(); install = null; }]] : [])]);
+  panel('<h1>Нарва Экспресс</h1><p>Из Нарвы в Таллин бегом. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div><p class="small">' + (phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.') + ' Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>',
+    [...(saved ? [[`Продолжить: ${LEVELS[saved].name}`, () => start(saved)]] : []), [saved ? 'Начать заново' : 'Играть', () => { coins = timer = 0; start(0); }], ...(install ? [['📲 Установить', () => { install.prompt(); install = null; }]] : phone && !installed && !root.requestFullscreen ? [['📲 Установить', howto]] : [])]);
   HEROES.forEach((h, i) => { const b = document.createElement('button'), k = document.createElement('canvas'); k.width = 200; k.height = 200; b.className = 'card'; b.setAttribute('role', 'radio'); b.append(k, h.name); const pick = () => { hero = i; store.set('hero', h.id); mark(); }; b.onclick = pick; const d = () => k.getContext('2d').drawImage(sheets[i], 0, 0); sheets[i].complete ? d() : sheets[i].addEventListener('load', d); $('heroes').append(b); });
   const soon = document.createElement('div'); soon.className = 'card soon'; soon.innerHTML = '<b>?</b>Скоро'; $('heroes').append(soon);
   const mark = () => document.querySelectorAll('button.card').forEach((b, i) => b.setAttribute('aria-checked', i === hero)); mark();
