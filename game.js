@@ -120,19 +120,25 @@ function title() {
   paused = choosing = true;
   const saved = progress(), fresh = () => { coins = timer = 0; start(0); };
   const buttons = saved ? [[`Продолжить: ${LEVELS[saved.level].name}`, () => { ({ coins, timer } = saved); start(saved.level); }], ['Начать заново', fresh]] : [['Играть', fresh]];
-  panel(`<h1>Нарва Экспресс</h1><p>Нарва, Таллин, Саарбург, Лас-Вегас. Выбери героя:</p><div id="heroes" role="radiogroup" aria-label="Герой"></div>
+  panel(`<h1>Нарва Экспресс</h1><p>Нарва, Таллин, Саарбург, Лас-Вегас. Нажми на героя, чтобы познакомиться:</p><div id="heroes"></div>
     <p class="small">${phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.'} Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>`, buttons);
   const cards = HEROES.map((h, i) => {
     const b = document.createElement('button'), k = document.createElement('canvas'), img = sheets[i];
-    k.width = k.height = 200; b.className = 'card'; b.setAttribute('role', 'radio'); b.append(k, h.name);
-    b.onclick = () => { hero = i; store.set('hero', h.id); mark(); };
+    k.width = k.height = 200; b.className = 'card'; b.append(k, h.name);
+    if (i === hero) b.setAttribute('aria-current', 'true');
+    b.onclick = () => profile(i);
     const paint = () => k.getContext('2d').drawImage(img, 0, 0);
     if (img.complete) paint(); else img.addEventListener('load', paint);
     return b;
   });
-  const mark = () => cards.forEach((b, i) => b.setAttribute('aria-checked', i === hero));
-  $('heroes').append(...cards); mark();
+  $('heroes').append(...cards);
   cards[hero].scrollIntoView({ block: 'nearest', inline: 'center' });
+}
+function profile(i) { // the hero's own page: portrait, a few words, speed
+  const h = HEROES[i], bolts = Math.round((h.speed - 1) * 10) + 3;
+  panel(`<div id="profile"><img src="heroes/${h.id}_face.webp" width="480" height="480" alt="${h.name}"><div><h1>${h.name}</h1>
+    ${h.about ? `<p>${h.about}</p>` : ''}<p class="small">Скорость: <span aria-label="${bolts} из 5">${'⚡'.repeat(bolts)}<i>${'⚡'.repeat(5 - bolts)}</i></span></p></div></div>`,
+  [['Выбрать', () => { hero = i; store.set('hero', h.id); title(); }], ['Назад', title]]);
 }
 function finish() {
   paused = true; clear();
