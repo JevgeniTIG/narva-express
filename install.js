@@ -9,7 +9,7 @@ const steps = android ? ['Открой меню браузера ⋮', 'Выбе
 document.getElementById('app').remove();
 const page = document.createElement('main'); page.id = 'web';
 page.innerHTML = `<img src="icons/180.png" width="96" height="96" alt=""><h1>Нарва Экспресс</h1>
-<p>Беги из Нарвы в Таллин, собирай монеты, прыгай врагам на голову и победи боссов. ${HEROES.length}&nbsp;героев на выбор.</p>
+<p>Беги из Нарвы через Таллин и Саарбург в Лас-Вегас, собирай монеты и победи четырёх боссов. ${HEROES.length}&nbsp;героев на выбор.</p>
 <div class="crowd" aria-hidden="true">${HEROES.map(h => `<i style="background-image:url(heroes/${h.id}.png)"></i>`).join('')}</div>
 <div id="how"><button>📲 Установить</button><p class="small">Бесплатно. Игра появится среди приложений и откроется на весь экран.</p></div>
 <p class="small">Уже установил? Открывай с иконки «Нарва».</p>`;

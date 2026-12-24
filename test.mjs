@@ -4,6 +4,23 @@ import { newGame, step, T } from './sim.js';
 import { LEVELS } from './levels.js';
 import { HEROES } from './heroes.js';
 const DT = 1 / 120, bad = [];
+
+// Level data: every foe, friend and checkpoint must stand on something, and nothing may be buried in the ground.
+for (const L of LEVELS) {
+  const { grid } = newGame(L), on = (x, row, what) => assert([1, 3].includes(grid[row]?.[Math.floor(x)]), `${L.name}: ${what} at ${x} has no ground on row ${row}`);
+  for (const [type, x, row] of L.foes) if (!['gull', 'wasp', 'drone'].includes(type)) on(x, row, type);
+  for (const [id, x, row] of L.friends ?? []) { on(x, row, id); assert(HEROES.some(h => h.id === id), `no hero ${id}`); }
+  on(L.check, L.checkRow, 'checkpoint'); on(L.goal ?? L.arena, 10, 'goal or arena');
+  for (const [x, row, n] of L.coins) for (let i = 0; i < n; i++) assert(![1, 2].includes(grid[row][x + i]), `${L.name}: coin at ${x + i} is inside a wall`);
+}
+for (const L of LEVELS) (L.lifts ?? []).forEach((_, n) => { // a lift carries whoever stands on it all the way there and back
+  const g = newGame({ ...L, foes: [], boss: null }), l = g.lifts[n], p = g.p;
+  for (const off of [-10, 20, 50]) {
+    step(g, {}, DT); Object.assign(p, { x: l.x + off, y: l.y - p.h, vx: 0, vy: 0 });
+    for (let i = 0; i < l.period / DT; i++) step(g, {}, DT);
+    assert(p.lift === l && Math.abs(p.x - l.x - off) < 1, `${L.name}: the hero slid off lift ${n + 1}`);
+  }
+});
 for (const speed of [...new Set(HEROES.map(h => h.speed))].sort()) LEVELS.forEach((L, n) => {
   const g = newGame(L, 3, speed); let falls = 0, hits = 0, held = 0, last = 3;
   for (let i = 0; i < 400 / DT && g.state === 'play'; i++) {
