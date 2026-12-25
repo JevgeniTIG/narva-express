@@ -39,4 +39,9 @@
 const phone = matchMedia('(pointer: coarse)').matches, installed = navigator.standalone || matchMedia('(display-mode: fullscreen), (display-mode: standalone)').matches, web = phone && !installed;
 if (web) addEventListener('beforeinstallprompt', e => { e.preventDefault(); window.installPrompt = e; });
 import(web ? './install.js' : './game.js');
+// Works without internet after the first start (sw.js). Not on localhost: there every reload must show the files as they are.
+if ('serviceWorker' in navigator && location.hostname !== 'localhost') addEventListener('load', () => {
+  navigator.serviceWorker.register('sw.js').catch(e => console.warn('offline mode is off:', e.message));
+  if (installed) navigator.storage?.persist?.().catch(() => {}); // asks the phone not to clear the game when space runs low
+});
 </script></body></html>

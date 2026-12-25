@@ -3,7 +3,11 @@ import assert from 'node:assert';
 import { newGame, step, T } from './sim.js';
 import { LEVELS } from './levels.js';
 import { HEROES } from './heroes.js';
+import { readFileSync } from 'node:fs';
+import { offline } from './make_offline.mjs';
 const DT = 1 / 120, bad = [];
+
+assert(readFileSync(new URL('sw.js', import.meta.url), 'utf8') === offline(), 'sw.js is out of date, players would keep the old version: run node make_offline.mjs');
 
 // Level data: every foe, friend and checkpoint must stand on something, and nothing may be buried in the ground.
 for (const L of LEVELS) {
