@@ -6,6 +6,7 @@ const FOES = {
   rat: { w: 28, h: 18, v: 55 }, robot: { w: 28, h: 26, v: 45 },
   scooter: { w: 34, h: 30, v: 135 }, gull: { w: 30, h: 20, v: 60, fly: true },
   boar: { w: 34, h: 22, v: 80 }, barrel: { w: 26, h: 26, v: 115 }, wasp: { w: 26, h: 20, v: 75, fly: true },
+  crab: { w: 32, h: 18, v: 85 }, coconut: { w: 24, h: 24, v: 120 }, flyfish: { w: 30, h: 18, v: 95, fly: true }, jelly: { w: 26, h: 28, v: 35, fly: true },
   dice: { w: 24, h: 24, v: 75 }, scorpion: { w: 32, h: 16, v: 110 }, drone: { w: 32, h: 18, v: 80, fly: true },
 };
 const hit = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
@@ -29,7 +30,7 @@ export function newGame(level, hearts = 3, speed = 1) {
   const inCrates = 3 * level.crates.filter(([, , item]) => item === 'c').length;
   const g = {
     level, speed, grid, crates, coins, foes, lifts, items: [], waves: [], ev: [], t: 0, got: 0, total: coins.length + inCrates, state: 'play',
-    cp: { x: 2 * T, y: 10 * T - 44 }, cpOn: false, hearts, maxHearts: 5,
+    cp: { x: 2 * T, y: 10 * T - 44 }, passed: 0, hearts, maxHearts: 5,
     p: { x: 2 * T, y: 10 * T - 44, w: 20, h: 44, vx: 0, vy: 0, dir: 1, ground: true, air: 0, buf: 0, inv: 0, hurt: 0, coffee: 0, dbl: false, lift: null },
     boss: null, goal: level.goal ? goalAt(level.goal * T) : null,
   };
@@ -129,9 +130,8 @@ export function step(g, inp, dt) {
   p.ground = m.ground;
   if (m.ground) { p.air = COYOTE; p.dbl = true; p.cut = false; }
   if (p.y > H + 40) { hurt(g, 0, true); return; }
-  if (!g.cpOn && p.x > g.level.check * T) {
-    g.cpOn = true; g.cp = { x: g.level.check * T, y: g.level.checkRow * T - 44 }; g.ev.push(['check', p.x, p.y]);
-  }
+  const next = g.level.checks[g.passed];
+  if (next && p.x > next[0] * T) { g.passed++; g.cp = { x: next[0] * T, y: next[1] * T - 44 }; g.ev.push(['check', p.x, p.y]); }
   // --- pickups
   g.coins = g.coins.filter(c => !hit(p, c) || (g.got++, g.ev.push(['coin', c.x + 8, c.y + 8]), false));
   for (const i of g.items) { i.vy = Math.min(i.vy + G * dt, 600); if (move(g, i, dt).ground) i.vx = 0; }
@@ -172,6 +172,7 @@ const BOSSES = {
   stormgull: { w: 76, h: 42, hp: 5, y: 70, think: stormgull },
   digger: { w: 92, h: 58, hp: 5, y: FLOOR - 58, think: digger },
   jackpot: { w: 62, h: 76, hp: 6, y: FLOOR - 76, think: jackpot },
+  crabking: { w: 88, h: 56, hp: 6, y: FLOOR - 56, think: crabking },
 };
 const COMMITTED = ['dive', 'jump', 'charge']; // attacks that do not turn around
 const clamp = (v, m) => Math.max(-m, Math.min(m, v));
@@ -234,12 +235,30 @@ function jackpot(g, b, s) { // takes turns: a spray of chips, then a jump with d
   else if (b.state === 'tired' && b.t <= 0) go('walk', 1.4 / angry);
 }
 
+const BURIED = ['dig', 'rise']; // under the sand: cannot hurt or be hurt
+function crabking(g, b, s) { // throws coconuts, then takes turns: a sideways rush, or digs in and bursts out under the hero
+  const { dt, mid, px, angry, go } = s;
+  if (b.state === 'walk') {
+    b.x += b.dir * 65 * angry * dt; b.drop = (b.drop ?? 0.7) - dt;
+    if (b.drop <= 0) { b.drop = 1.15 / angry; lob(g, b, s, 'nut', px); }
+    if (b.t <= 0) go('warn', 0.6);
+  } else if (b.state === 'warn' && b.t <= 0) {
+    if (b.n++ % 2) { b.vx = b.dir * 330 * angry; go('charge', 1.2); } else { go('dig', 1.7); g.ev.push(['slam', mid, FLOOR]); }
+  } else if (b.state === 'charge') {
+    b.x += b.vx * dt;
+    if (b.t <= 0 || b.x <= b.a || b.x >= b.b - b.w) go('tired', 1.9 / angry + 0.5);
+  } else if (b.state === 'dig') { b.x += clamp((px - mid) * 5, 280) * dt; if (b.t <= 0) go('rise', 0.55); } // the sand shakes: time to run
+  else if (b.state === 'rise' && b.t <= 0) { b.vy = -520; b.vx = 0; go('jump', 9); }
+  else if (b.state === 'jump') fall(g, b, s, 'sand');
+  else if (b.state === 'tired' && b.t <= 0) go('walk', 2.4 / angry);
+}
+
 function boss(g, dt, stomp, bounce) {
   const b = g.boss, p = g.p, mid = b.x + b.w / 2, px = p.x + p.w / 2;
   const go = (state, t) => { b.state = state; b.t = t; };
   if (b.state === 'dead') return;
   if (b.state === 'wait') {
-    if (p.x > b.a + 60) { go('walk', 1.2); g.ev.push(['boss', b.x, b.y]); g.cp = { x: b.a + 70, y: FLOOR - 44 }; g.cpOn = true; }
+    if (p.x > b.a + 60) { go('walk', 1.2); g.ev.push(['boss', b.x, b.y]); g.cp = { x: b.a + 70, y: FLOOR - 44 }; g.passed = g.level.checks.length; }
     return;
   }
   if (p.x < b.a) { p.x = b.a; p.vx = Math.max(0, p.vx); }
@@ -247,7 +266,7 @@ function boss(g, dt, stomp, bounce) {
   if (!COMMITTED.includes(b.state)) b.dir = px < mid ? -1 : 1;
   BOSSES[b.type].think(g, b, { dt, mid, px, go, angry: 1 + (b.max - b.hp) * 0.12 });
   b.x = Math.max(b.a, Math.min(b.b - b.w, b.x));
-  if (!hit(p, b)) return;
+  if (BURIED.includes(b.state) || !hit(p, b)) return;
   if (stomp(b)) {
     bounce();
     if (b.state !== 'tired' || b.inv) { g.ev.push(['clank', mid, b.y]); return; }

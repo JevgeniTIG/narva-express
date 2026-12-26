@@ -12,6 +12,7 @@ const BOSS_TEXT = {
   stormgull: ['Штормовая чайка!', 'Жди, пока сядет'],
   digger: ['Бешеный экскаватор!', 'Жди, пока заглохнет'],
   jackpot: ['Однорукий бандит!', 'Жди, пока зависнет'],
+  crabking: ['Король крабов!', 'Жди, пока выдохнется'],
 };
 let g = null, lv = 0, hero = 0, paused = true, acc = 0, prev = 0;
 let choosing = true; // the hero menu is open
@@ -21,15 +22,18 @@ let coins = 0, timer = 0; // totals over the finished levels
 
 const store = {
   get: (k, d) => { try { return JSON.parse(localStorage.getItem('narva-' + k)) ?? d; } catch { return d; } },
+  has: k => { try { return localStorage.getItem('narva-' + k) !== null; } catch { return false; } },
   set: (k, v) => { try { localStorage.setItem('narva-' + k, JSON.stringify(v)); } catch { /* private mode: progress is not kept */ } },
 };
 const sheets = HEROES.map(h => { const i = new Image(); i.src = `heroes/${h.id}.png`; return i; });
 
 // Progress { level, coins, timer }, or null when there is nothing to continue.
 // Before the fifth level only the level number was kept, and 0 was written on beating the fourth: those players go straight to the fifth.
+// While Las Vegas was the last level, beating it wrote null into the save: those players go straight to the Maldives.
 function progress() {
-  const old = store.get('level', null), s = store.get('save', old === null ? null : { level: old || 4, coins: 0, timer: 0 });
-  return s && { ...s, level: Math.min(s.level, LEVELS.length - 1) };
+  const at = level => ({ level, coins: 0, timer: 0 }), old = store.get('level', null);
+  const s = store.get('save', null) ?? (store.has('save') ? at(6) : old === null ? null : at(old || 4));
+  return s && s.level < LEVELS.length ? s : null;
 }
 
 // --- screen size: #app is always landscape on phones (see index.html), the canvas fills it
@@ -120,7 +124,7 @@ function title() {
   paused = choosing = true;
   const saved = progress(), fresh = () => { coins = timer = 0; start(0); };
   const buttons = saved ? [[`Продолжить: ${LEVELS[saved.level].name}`, () => { ({ coins, timer } = saved); start(saved.level); }], ['Начать заново', fresh]] : [['Играть', fresh]];
-  panel(`<h1>Нарва Экспресс</h1><p>Нарва, Таллин, Саарбург, Лас-Вегас. Нажми на героя, чтобы познакомиться:</p><div id="heroes"></div>
+  panel(`<h1>Нарва Экспресс</h1><p>Нарва, Таллин, Саарбург, Лас-Вегас, Мальдивы. Нажми на героя, чтобы познакомиться:</p><div id="heroes"></div>
     <p class="small">${phone ? '◀ ▶ бег, ▲ прыжок.' : '⬅️ ➡️ бег, пробел или ⬆️ прыжок.'} Прыгай врагам на голову, ящики разбивай снизу.<br>Лисичка: +1 жизнь. Кофе: скорость и двойной прыжок.</p>`, buttons);
   const cards = HEROES.map((h, i) => {
     const b = document.createElement('button'), k = document.createElement('canvas'), img = sheets[i];
@@ -145,11 +149,10 @@ function finish() {
   if (g.state === 'lost') return panel('<h2>Не добежал!</h2><p>Попробуем ещё раз?</p>', [['Ещё раз', () => start(lv)], ['Выбор героя', title]]);
   coins += g.got; timer += g.t;
   const next = LEVELS[lv + 1], won = LEVELS[lv].won ?? 'Уровень пройден!', hearts = Math.max(3, g.hearts);
+  store.set('save', { level: lv + 1, coins, timer }); // also after the last level: when a new one is added, the player goes on from there
   if (next) {
-    store.set('save', { level: lv + 1, coins, timer });
     panel(`<h2>${won}</h2><p>Монеты: ${g.got} из ${g.total}</p>`, [[`Дальше: ${next.name}`, () => start(lv + 1, hearts)]]);
   } else {
-    store.set('save', null); store.set('level', null);
     const time = `${Math.floor(timer / 60)}:${String(Math.floor(timer % 60)).padStart(2, '0')}`;
     panel(`<h1>Победа! 🏆</h1><p>${won}<br>Монеты: ${coins}, время: ${time}</p>`, [['Сыграть ещё', title]]);
   }
@@ -196,6 +199,7 @@ function drawSky(th, t) {
     const x = wrap(i * 190 - cam * .15 + t * 4, 1330) - 100, y = 35 + i * 47 % 80;
     disc('rgba(255,255,255,.7)', x, y, 34, 11); disc('rgba(255,255,255,.7)', x + 18, y - 8, 20, 12);
   }
+  if (th.sea) { rect(th.far, -8, 236, W + 16, 70); for (let i = 0; i < 26; i++) rect(th.sea, wrap(i * 83 - cam * .25 + t * 5, W + 60) - 40, 240 + i * 11 % 56, 18 + i % 4 * 8, 1.6); return; } // open sea, no hills
   c.fillStyle = th.far; c.beginPath(); c.moveTo(-8, 300);
   for (let x = -8; x <= W + 20; x += 20) c.lineTo(x, 235 + Math.sin((x + cam * .25) * .011) * 16 + Math.sin((x + cam * .25) * .029) * 7);
   c.lineTo(W + 20, 300); c.fill();
@@ -210,12 +214,15 @@ function drawTown(th, t) {
   rect(th.hedge, -8, 302, W + 16, 22);
   for (let i = Math.floor(cam * .7 / 34) - 1; i < (cam * .7 + W) / 34 + 1; i++) disc(th.hedge, i * 34 - cam * .7 + 17, 304, 17 + wrap(i * 7919, 7));
   rect(th.water, -8, 322, W + 16, 40);
-  for (let i = 0; i < 20; i++) rect('rgba(255,255,255,.35)', wrap(i * 57 - cam + t * 14, W + 60) - 40, 328 + i % 3 * 10, 22, 2);
+  if (th.glow) for (let i = 0; i < 3; i++) rect(th.glow, -8, 322 + i * 5 + Math.sin(t * 2 + i) * 2, W + 16, 7 - i * 2); // plankton
+  for (let i = 0; i < 20; i++) rect(th.glow ? 'rgba(150,245,255,.9)' : 'rgba(255,255,255,.35)', wrap(i * 57 - cam + t * 14, W + 60) - 40, 328 + i % 3 * 10, 22, 2);
 }
 const TILE = {
   1(X, Y, th, open) { // ground; open: nothing above it
     rect(th.body, X, Y, T + .6, T + .6);
-    c.fillStyle = th.line; c.fillRect(X, Y + 14, T, 1.5); c.fillRect(X, Y + 28.5, T, 1.5); c.fillRect(X + 8, Y, 1.5, 14); c.fillRect(X + 22, Y + 15, 1.5, 14);
+    c.fillStyle = th.line;
+    if (th.sea) for (let i = 0; i < 5; i++) c.fillRect(X + (X * 7 + Y * 3 + i * 47) % 27, Y + 10 + (X * 5 + Y + i * 31) % 18, 3, 2); // sand
+    else { c.fillRect(X, Y + 14, T, 1.5); c.fillRect(X, Y + 28.5, T, 1.5); c.fillRect(X + 8, Y, 1.5, 14); c.fillRect(X + 22, Y + 15, 1.5, 14); }
     if (open) { rect(th.top, X, Y, T + .6, 8); rect('rgba(255,255,255,.3)', X, Y, T + .6, 2); }
   },
   2(X, Y) { // crate
@@ -227,9 +234,11 @@ const TILE = {
 function drawTiles(th) {
   const from = Math.max(0, Math.floor(cam / T)), to = Math.min(g.level.w, (cam + W) / T + 1);
   for (let x = from; x < to; x++) for (let r = 0; r < ROWS; r++) TILE[g.grid[r][x]]?.(x * T, r * T, th, !r || g.grid[r - 1][x] !== 1);
-  const X = g.level.check * T + 1.5, Y = g.level.checkRow * T;
-  rect('#4b5560', X - 1.5, Y - 62, 3, 62); disc(g.cpOn ? '#ffd23f' : '#9aa4ad', X, Y - 66, 8);
-  if (g.cpOn) disc('rgba(255,220,90,.25)', X, Y - 66, 20);
+  g.level.checks.forEach(([x, row], i) => {
+    const X = x * T + 1.5, Y = row * T, on = i < g.passed;
+    rect('#4b5560', X - 1.5, Y - 62, 3, 62); disc(on ? '#ffd23f' : '#9aa4ad', X, Y - 66, 8);
+    if (on) disc('rgba(255,220,90,.25)', X, Y - 66, 20);
+  });
 }
 function sprite(img, pose, x, y, flip) { // 6 poses of 200x200, feet on the bottom edge
   if (!img.naturalWidth) return;

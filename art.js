@@ -20,7 +20,44 @@ const excavator = (c, arm, face = 0) => { // faces left; arm: 1 raised .. -0.25 
   const ey = -62 - arm * 34, by = -44 - arm * 40; L(c, '#d99a14', 8, -14, -30, -36, ey, -56, by + 14); L(c, '#3b444c', 3, -20, -36, -36, ey + 8); P(c, '#4a525a', -64, by + 8, -46, by + 10, -44, by + 26, -58, by + 30, -68, by + 20); for (const x of [-66, -60, -54]) P(c, '#e8edf0', x, by + 26, x + 5, by + 27, x + 1, by + 34);
   if (face) for (const x of [-9, 2]) face === 3 ? (L(c, INK, 2.5, x - 4, -55, x + 4, -47), L(c, INK, 2.5, x + 4, -55, x - 4, -47)) : (O(c, '#fff', x, -51, 4.6, 5.5), O(c, face === 2 ? '#e0322c' : INK, x - 1.5, -50, 2.4)); if (face === 2) L(c, INK, 2.5, -15, -61, -3, -56, 8, -61); };
 
+const palm = (c, x, y, h, bend = 14) => { // trunk leans by bend, crown on top
+  const X = x + bend, Y = y - h; c.strokeStyle = '#8a6a45'; c.lineWidth = 6; c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + bend * .1, y - h * .6, X, Y); c.stroke();
+  for (const [dx, dy, col] of [[-40, 10, '#2f8a4e'], [40, 12, '#2f8a4e'], [-32, -14, '#3fa75d'], [34, -12, '#3fa75d'], [-20, 28, '#287a45'], [24, 28, '#287a45']]) { c.fillStyle = col; c.beginPath(); c.moveTo(X, Y); c.quadraticCurveTo(X + dx * .5, Y + dy - 20, X + dx, Y + dy); c.quadraticCurveTo(X + dx * .45, Y + dy - 6, X, Y); c.fill(); }
+  for (const d of [-4, 4]) O(c, '#6b4426', X + d, Y + 4, 4.5); };
+const isle = (c, w) => { c.fillStyle = '#f3dfae'; c.beginPath(); c.ellipse(w / 2, 0, w / 2, 20, 0, Math.PI, 0); c.fill(); };
+const plane = (c, x, y) => { // seaplane, nose to the right
+  for (const k of [18, 78]) L(c, '#8d979f', 3, x + k, y - 20, x + k + 4, y - 6); c.fillStyle = '#d9dfe4'; c.beginPath(); c.roundRect(x, y - 9, 108, 9, 5); c.fill();
+  P(c, '#e8483f', x - 14, y - 58, x + 4, y - 58, x + 22, y - 34, x + 2, y - 30); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x - 6, y - 36); c.lineTo(x + 30, y - 46); c.lineTo(x + 86, y - 46); c.quadraticCurveTo(x + 112, y - 40, x + 114, y - 28); c.quadraticCurveTo(x + 70, y - 14, x + 24, y - 20); c.fill();
+  P(c, '#e8483f', x, y - 32, x + 113, y - 32, x + 112, y - 27, x + 10, y - 27); for (let i = 0; i < 4; i++) R(c, '#3f5b70', x + 30 + i * 13, y - 42, 8, 7); P(c, '#3f5b70', x + 84, y - 44, x + 98, y - 40, x + 102, y - 34, x + 84, y - 34); R(c, '#cdd5db', x + 28, y - 52, 62, 6); L(c, INK, 2.5, x + 117, y - 44, x + 117, y - 12); };
+const villa = (c, x, w) => { for (let i = 0; i < 4; i++) R(c, '#6b4c2e', x + 6 + i * (w - 16) / 3, -18, 4, 18); R(c, '#a9774a', x - 6, -22, w + 12, 5); R(c, '#e3c08e', x + 4, -52, w - 8, 30); R(c, '#6fc4d6', x + 12, -46, 18, 24); R(c, '#7a4f2d', x + w - 28, -46, 14, 24); P(c, '#8d6a3c', x - 8, -50, x + w / 2, -92, x + w + 8, -50); for (let i = 1; i < 4; i++) L(c, 'rgba(60,40,15,.35)', 1.5, x - 8 + i * w * .13, -50 - i * 10, x + w + 8 - i * w * .13, -50 - i * 10); };
+
 export const LAND = {
+  seaplanes: { n: 'Гидросамолёты у аэропорта', w: 400, h: 120, d(c) {
+    R(c, '#8a6540', 0, -8, 400, 8); for (let i = 0; i < 11; i++) R(c, '#6b4c2e', 8 + i * 38, -6, 5, 6); R(c, '#f4efe2', 8, -62, 96, 54); R(c, '#2f9fb0', 2, -72, 108, 12); wins(c, '#5b7f92', 18, -50, 4, 1, 21, 1, 13, 18); R(c, '#e9e3d2', 40, -104, 24, 34); R(c, '#3f5b70', 34, -112, 36, 14); plane(c, 140, -8); plane(c, 276, -8); } },
+  malecity: { n: 'Мале, столица на острове', w: 470, h: 210, d(c) {
+    R(c, '#d8d2c2', 0, -10, 470, 10); const b = (x, w, h, col, lit = '#4e6878') => { R(c, col, x, -h, w, h); R(c, 'rgba(0,0,0,.1)', x + w * .75, -h, w * .25, h); wins(c, lit, x + 6, -h + 10, Math.floor((w - 6) / 13), Math.floor((h - 22) / 17), 13, 17, 8, 9); };
+    b(8, 46, 118, '#f2a07b'); b(56, 40, 158, '#7cc8c9'); b(98, 52, 98, '#f6d977'); b(152, 44, 182, '#eef1ee'); b(262, 46, 136, '#f59bb0'); b(310, 40, 172, '#8fb9e6'); b(352, 54, 112, '#f3ead6'); b(408, 48, 146, '#9ed08f');
+    O(c, '#e2ad2e', 229, -82, 25, 23); O(c, '#f6cf62', 222, -88, 9, 9); R(c, '#f7f4ea', 198, -74, 62, 74); for (let i = 0; i < 3; i++) R(c, '#7d8f98', 205 + i * 18, -44, 10, 30); R(c, '#f7f4ea', 200, -76, 58, 8); L(c, '#e2ad2e', 2.5, 229, -104, 229, -116); } },
+  malebridge: { n: 'Мост Синамале', w: 480, h: 90, d(c) {
+    for (let i = 0; i < 6; i++) { const x = 28 + i * 84; P(c, '#b7c1c8', x - 16, -52, x + 16, -52, x + 6, 0, x - 6, 0); } c.fillStyle = '#e4eaed'; c.beginPath(); c.moveTo(0, -48); c.quadraticCurveTo(240, -78, 480, -48); c.lineTo(480, -60); c.quadraticCurveTo(240, -90, 0, -60); c.fill();
+    for (const [x, col] of [[60, '#e8573f'], [180, '#2f7fd0'], [300, '#ffcf3f'], [400, '#fff']]) { const y = -61 - 14 * (1 - ((x - 240) / 240) ** 2); R(c, col, x, y - 9, 22, 8); O(c, INK, x + 5, y - 1, 2.5); O(c, INK, x + 17, y - 1, 2.5); } } },
+  palms: { n: 'Необитаемый остров', w: 290, h: 165, d(c) {
+    isle(c, 290); palm(c, 62, -10, 104, -20); palm(c, 128, -16, 132, 16); palm(c, 214, -12, 98, 26); c.strokeStyle = '#d9486b'; c.lineWidth = 4; c.beginPath(); c.moveTo(127, -52); c.quadraticCurveTo(172, -18, 217, -46); c.stroke(); } },
+  dhoni: { n: 'Дони, мальдивская лодка', w: 270, h: 150, d(c) {
+    L(c, '#6b4c2e', 5, 120, -30, 120, -146); P(c, '#fff6e2', 126, -142, 126, -40, 212, -44); P(c, '#f0dcb4', 114, -134, 114, -40, 58, -44); c.fillStyle = '#8a5630'; c.beginPath(); c.moveTo(14, -30); c.lineTo(222, -30); c.quadraticCurveTo(246, -46, 250, -78); c.quadraticCurveTo(262, -30, 214, 0); c.lineTo(42, 0); c.quadraticCurveTo(20, -8, 14, -30); c.fill(); L(c, '#38a3b5', 5, 18, -24, 228, -24); L(c, '#5f391d', 2, 30, -12, 224, -12); } },
+  bungalows: { n: 'Виллы на воде', w: 420, h: 95, d(c) { R(c, '#a9774a', 0, -20, 420, 4); for (let i = 0; i < 14; i++) R(c, '#6b4c2e', 4 + i * 31, -18, 3, 18); for (const x of [16, 154, 292]) villa(c, x, 104); } },
+  divers: { n: 'Риф, тут ныряют', w: 270, h: 105, d(c) {
+    P(c, '#fff', 40, -20, 240, -20, 224, 0, 58, 0); R(c, '#2f9fb0', 46, -13, 184, 5); R(c, '#fff', 82, -52, 98, 32); wins(c, '#4e7286', 90, -46, 5, 1, 18, 1, 12, 14); R(c, '#2f9fb0', 76, -58, 112, 7); L(c, '#8d979f', 3, 206, -20, 206, -96); R(c, '#e0322c', 208, -96, 38, 26); P(c, '#fff', 208, -96, 215, -96, 246, -70, 239, -70); } },
+  lighthouse: { n: 'Маяк', w: 190, h: 215, d(c) {
+    P(c, 'rgba(255,240,170,.28)', 94, -186, 0, -212, 0, -150); P(c, 'rgba(255,240,170,.28)', 94, -186, 190, -212, 190, -150); isle(c, 190); P(c, '#f7f4ea', 72, -8, 80, -168, 108, -168, 116, -8); for (const [y, a] of [[-44, 1.8], [-96, 4.4], [-146, 6.9]]) P(c, '#d9483f', 72 + a, y, 72 + a + 1.3, y - 26, 116 - a - 1.3, y - 26, 116 - a, y); R(c, INK, 74, -172, 40, 5); R(c, '#ffe98a', 82, -194, 24, 22); L(c, INK, 2, 94, -194, 94, -172); P(c, '#d9483f', 77, -194, 94, -212, 111, -194); } },
+  beachcinema: { n: 'Кино на пляже', w: 330, h: 150, d(c) {
+    isle(c, 330); palm(c, 34, -8, 112, -8); palm(c, 284, -10, 118, 6); for (const x of [92, 236]) R(c, '#6b4c2e', x, -128, 5, 116); R(c, '#fdf8e6', 84, -130, 166, 88); R(c, '#ffc48c', 90, -124, 154, 76); O(c, '#ff8a5c', 167, -76, 22); R(c, '#3a5f9b', 90, -76, 154, 28); P(c, '#22303c', 128, -70, 206, -70, 196, -58, 138, -58); P(c, '#22303c', 166, -112, 166, -72, 190, -72);
+    for (const [x, col] of [[112, '#ff6b9d'], [152, '#59e0ff'], [192, '#ffd23f']]) { O(c, col, x, -12, 16, 10); O(c, INK, x + 2, -26, 6); } } },
+  wreck: { n: 'Затонувший корабль', w: 330, h: 130, d(c) {
+    c.save(); c.translate(20, 6); c.rotate(-.16); P(c, '#6f4a3c', 0, -46, 262, -46, 286, -78, 276, 20, 24, 30); P(c, '#8a5f4a', 0, -46, 262, -46, 286, -78, 284, -58, 262, -30, 4, -30); for (let i = 0; i < 7; i++) O(c, '#2a2338', 40 + i * 32, -12, 6); R(c, '#a99a8c', 44, -88, 84, 42); wins(c, '#2a2338', 54, -78, 4, 1, 19, 1, 11, 13); R(c, '#93493a', 72, -112, 24, 24); L(c, '#5b4a45', 4, 196, -46, 196, -112); c.restore(); } },
+  whaleshark: { n: 'Китовая акула', w: 340, h: 130, d(c) {
+    c.fillStyle = '#39608f'; c.beginPath(); c.moveTo(6, -40); c.quadraticCurveTo(40, -92, 150, -88); c.quadraticCurveTo(230, -84, 288, -52); c.lineTo(334, -108); c.lineTo(318, -46); c.lineTo(334, -8); c.lineTo(286, -34); c.quadraticCurveTo(180, -4, 70, -10); c.quadraticCurveTo(14, -14, 6, -40); c.fill(); P(c, '#2f527d', 168, -84, 206, -124, 212, -78); P(c, '#2f527d', 104, -18, 128, 0, 160, -18);
+    c.fillStyle = '#c9dcea'; c.beginPath(); c.moveTo(10, -32); c.quadraticCurveTo(80, -20, 200, -24); c.quadraticCurveTo(110, -6, 62, -11); c.quadraticCurveTo(16, -14, 10, -32); c.fill(); for (let i = 0; i < 12; i++) for (let j = 0; j < 3; j++) O(c, '#9fe8ff', 62 + i * 17 + j % 2 * 8, -42 - j * 13 + Math.abs(i - 5) * .9, 2.6); O(c, '#fff', 38, -46, 5); O(c, INK, 37, -46, 3); L(c, '#1f3a5c', 2.5, 8, -36, 46, -30); } },
   castle: { n: 'Нарвский замок', w: 400, h: 270, d(c) {
     P(c, '#a99c7c', 0, 0, 40, -70, 130, -78, 130, 0); P(c, '#b8ab8a', 250, 0, 250, -82, 350, -66, 400, 0);
     for (let i = 1; i < 6; i++) L(c, 'rgba(70,60,40,.25)', 1, 40 - i * 7, -70 + i * 12, 130, -78 + i * 13);
@@ -164,6 +201,8 @@ export const THEMES = {
   evening: { sky: ['#2b2f63', '#e58a7b'], far: '#5d5583', hedge: '#465d55', top: '#b7a88f', body: '#776b70', line: '#5f555b', water: '#3b4a7d' },
   vineyard: { sky: ['#79c6ea', '#fbeec9'], far: '#9dbb7d', hedge: '#6d9440', top: '#86ad45', body: '#7b7484', line: '#665f70', water: '#4f94ad' },
   neon: { sky: ['#12103a', '#7a2f78'], far: '#3b2558', hedge: '#2f3f5c', top: '#ff7ab8', body: '#4b3f66', line: '#3b3154', water: '#27508a', stars: true },
+  lagoon: { sky: ['#3fb4ee', '#d9f6f7'], far: '#35c3cb', sea: 'rgba(255,255,255,.55)', hedge: '#4fa860', top: '#fbeec4', body: '#e6c88d', line: '#cfab69', water: '#17a3b8' },
+  glow: { sky: ['#0d1440', '#3b4a8f'], far: '#1c3a78', sea: 'rgba(110,235,255,.7)', hedge: '#1f4a4d', top: '#e2cf9e', body: '#8d7a78', line: '#a8958a', water: '#12467f', glow: 'rgba(70,225,255,.38)', stars: true },
 };
 
 export function foe(c, f, t) {
@@ -176,6 +215,10 @@ export function foe(c, f, t) {
   if (f.type === 'boar') { O(c, '#5b4636', 3, -12, 15, 9); P(c, '#3f2f24', -8, -20, 0, -25, 10, -21, 16, -16); O(c, '#6b5341', -11, -10, 8, 7); R(c, '#c98f80', -21, -10, 5, 6); P(c, '#fff', -16, -5, -20, -11, -14, -6); O(c, '#111', -12, -13, 1.5); P(c, '#5b4636', -7, -16, -4, -23, -2, -15); for (const [x, k] of [[-6, s], [1, -s], [8, s], [13, -s]]) L(c, '#33261d', 3.5, x, -5, x + k * 3, 0); }
   if (f.type === 'barrel') { c.translate(0, -13); c.rotate(f.x / 13 * (f.dir > 0 ? -1 : 1)); O(c, '#6b4022', 0, 0, 13); O(c, '#a86b38', 0, 0, 10.5); for (const x of [-6, 0, 6]) L(c, '#7c4c27', 1.5, x, -9, x, 9); L(c, '#d9dee2', 2.5, -10, -4, 10, -4); O(c, '#8c1f3d', 0, 4, 3); }
   if (f.type === 'wasp') { for (const k of [-1, 1]) O(c, 'rgba(235,246,255,.8)', 2 + k * 4, -19 - s * 2 * k, 5, 8); O(c, '#ffc933', 2, -9, 12, 7); for (const x of [-1, 5, 10]) R(c, '#2a2118', x, -15, 3, 12); O(c, '#2a2118', -10, -10, 5.5); O(c, '#fff', -12, -11, 2); O(c, '#d5352b', -12.6, -11, 1); P(c, '#2a2118', 13, -11, 21, -8, 13, -6); }
+  if (f.type === 'crab') { for (const k of [-1, 1]) { for (const x of [5, 9, 13]) L(c, '#b8371f', 2.5, k * x, -6, k * (x + 5) + s * 2, 0); L(c, '#e2502f', 4, k * 11, -9, k * 17, -15); O(c, '#e2502f', k * 17, -17, 5, 4); P(c, '#fff3e4', k * 17, -17, k * 14, -23, k * 20, -23); L(c, '#e2502f', 2, k * 4, -13, k * 4, -19); O(c, '#fff', k * 4, -20, 3); O(c, '#111', k * 4 - 1, -20, 1.5); } O(c, '#e2502f', 0, -9, 13, 7.5); O(c, 'rgba(255,255,255,.25)', -3, -12, 6, 2.5); }
+  if (f.type === 'coconut') { c.translate(0, -12); c.rotate(f.x / 12 * (f.dir > 0 ? -1 : 1)); O(c, '#5a3820', 0, 0, 12); O(c, '#7d5231', -2, -2, 9); for (const [x, y] of [[-4, -4], [4, -4], [0, 3]]) O(c, '#2e1a0d', x, y, 2.2); for (let i = 0; i < 6; i++) L(c, '#a5764b', 1.2, Math.cos(i) * 10, Math.sin(i) * 10, Math.cos(i) * 13.5, Math.sin(i) * 13.5); }
+  if (f.type === 'flyfish') { P(c, '#2f7fd0', 8, -9, 20, -17, 17, -8, 20, -1); O(c, '#3f97e0', 0, -9, 14, 6); O(c, '#dff3fb', -2, -6.5, 10, 3); P(c, 'rgba(190,235,255,.95)', -4, -11, 12, -20 - s * 9, 7, -10); O(c, '#fff', -9, -10, 2.6); O(c, '#111', -9.8, -10, 1.4); }
+  if (f.type === 'jelly') { const k = Math.sin(t * 5) * 2; O(c, 'rgba(120,240,255,.25)', 0, -17, 21, 20); for (let i = 0; i < 4; i++) L(c, '#8feaff', 2, -8 + i * 5.3, -14, -9 + i * 5.3 + k, -7, -7 + i * 5.3 - k, 0); c.fillStyle = '#ff9be0'; c.beginPath(); c.ellipse(0, -14, 13 + k * .5, 14, 0, Math.PI, 0); c.fill(); O(c, 'rgba(255,255,255,.55)', -4, -22, 4, 2.5); for (const x of [-4, 4]) O(c, '#3a1c50', x, -17, 1.8); }
   if (f.type === 'dice') { c.translate(0, -12); c.rotate(Math.sin(f.x / 9) * .18); c.fillStyle = '#d5273f'; c.beginPath(); c.roundRect(-12, -12, 24, 24, 5); c.fill(); for (const [x, y] of [[-6, 6], [6, 6], [0, 6]]) O(c, '#fff', x, y, 2.2); for (const x of [-5, 5]) { O(c, '#fff', x, -3, 3.6); O(c, '#111', x - 1, -3, 1.7); } L(c, '#fff', 2, -9, -9, -2, -6.5); L(c, '#fff', 2, 9, -9, 2, -6.5); }
   if (f.type === 'scorpion') { L(c, '#c4682c', 4, 9, -6, 17, -12, 14, -21, 6, -22); P(c, '#3a1c10', 7, -25, 0, -21, 7, -19); O(c, '#d97a35', 2, -6, 11, 5); O(c, '#d97a35', -9, -6, 6, 4.5); for (const x of [-4, 1, 6]) L(c, '#9c4c1d', 2, x, -3, x + s * 2 - 2, 0); L(c, '#d97a35', 3, -12, -7, -19, -10); O(c, '#d97a35', -20, -11, 4, 3); O(c, '#111', -11, -8, 1.4); }
   if (f.type === 'drone') { for (const x of [-13, 13]) { L(c, '#aab6c2', 2.5, 0, -9, x, -13); O(c, 'rgba(255,255,255,.55)', x, -16, 9 * Math.abs(Math.cos(t * 30)) + 2, 2); } O(c, '#3a4356', 0, -8, 10, 6); O(c, '#59e0ff', -5, -7, 3.2); O(c, '#ff4a7a', 7, -10, 1.8); L(c, '#aab6c2', 2, -6, -2, 6, -2); }
@@ -202,6 +245,15 @@ export function boss(c, b, t) {
     for (let i = 0; i < 3; i++) { const x = -17 + i * 17; tired ? text(c, '✖', '#c4243c', x, -38, 15) : text(c, spin ? '7♥★♣'[Math.floor(t * 14 + i) % 4] : i === 1 ? '♥' : '●', spin ? '#c4243c' : INK, x, -38, 15); if (i) R(c, '#b9ab8f', x - 9.5, -55, 2, 23); }
     if (!tired) { L(c, INK, 3, -25, -58, -10, -54); L(c, INK, 3, 25, -58, 10, -54); } R(c, '#3a0f18', -20, -24, 40, 12); for (let i = 0; i < 5; i++) P(c, '#fff', -19 + i * 8, -24, -12 + i * 8, -24, -15.5 + i * 8, -18);
     const a = tired ? -14 : warn ? -30 : -62; L(c, '#cfd6e2', 5, 32, -36, 43, a); O(c, '#ffcf3f', 43, a, 6.5); for (const x of [-18, 18]) R(c, '#22282e', x - 8, -5, 16, 5);
+  } else if (b.type === 'crabking') {
+    if (b.state === 'dig' || b.state === 'rise') { // only a heap of sand gives him away
+      const k = b.state === 'rise' ? Math.sin(t * 70) * 3 : 0, h = b.state === 'rise' ? 26 : 13; c.fillStyle = '#d8b878'; c.beginPath(); c.ellipse(k, 0, 46, h, 0, Math.PI, 0); c.fill(); c.fillStyle = '#fbeec4'; c.beginPath(); c.ellipse(k, 0, 34, h * .7, 0, Math.PI, 0); c.fill();
+      for (let i = 0; i < 6; i++) O(c, '#f3dfae', -38 + i * 15 + k, -h - Math.abs(Math.sin(t * 13 + i * 2)) * 13, 3); for (const x of [-7, 7]) { L(c, '#c93a22', 3, x + k, -h + 2, x + k, -h - 7); O(c, '#fff', x + k, -h - 9, 4); O(c, '#111', x + k - 1, -h - 9, 2); } c.restore(); return; }
+    const s = b.state === 'charge' ? Math.sin(t * 30) * 5 : Math.sin(t * 9) * 2, up = tired ? 14 : warn ? -14 : 0;
+    for (const k of [-1, 1]) { for (const x of [18, 27, 36]) L(c, '#a32c18', 5, k * x, -18, k * (x + 11), -13, k * (x + 11) + s, 0); L(c, '#d9452a', 9, k * 34, -27, k * 47, -38 + up); O(c, INK, k * 50, -46 + up, 16, 14); O(c, '#ee5a38', k * 50, -46 + up, 13.5, 11.5); P(c, INK, k * 50, -46 + up, k * (tired ? 47 : 41), -63 + up, k * (tired ? 53 : 60), -63 + up); }
+    O(c, INK, 0, -25, 43, 23); O(c, '#e2502f', 0, -25, 40, 20); O(c, '#ffd9b0', 0, -15, 25, 8); for (const [x, y] of [[-27, -30], [27, -30], [-18, -37], [18, -37]]) O(c, '#ff8a62', x, y, 3.5);
+    for (const x of [-11, 11]) { L(c, '#c93a22', 5, x, -42, x, -50); if (tired) { L(c, INK, 2.5, x - 4, -56, x + 4, -48); L(c, INK, 2.5, x + 4, -56, x - 4, -48); } else { O(c, '#fff', x, -52, 6.5); O(c, warn || b.state === 'charge' ? '#e0322c' : '#111', x - 2, -52, 3); L(c, INK, 3, x - 7, x < 0 ? -61 : -57, x + 7, x < 0 ? -57 : -61); } }
+    P(c, '#ffcf3f', -17, -56, -19, -74, -9, -65, 0, -78, 9, -65, 19, -74, 17, -56); R(c, '#e0a21c', -17, -60, 34, 4); for (const x of [-10, 0, 10]) O(c, x ? '#59e0ff' : '#ff4a7a', x, -62, 2.3); L(c, INK, 3, -10, tired ? -24 : -26, 0, tired ? -28 : -23, 10, tired ? -24 : -26);
   } else {
     const f = Math.sin(t * (tired ? 3 : 10)); P(c, '#8592a3', -2, -26, 34, -28, tired ? 40 : 46, tired ? -8 : -30 - f * 34, 14, tired ? -12 : -32 - f * 22);
     O(c, '#f7f7f4', 4, -20, 32, 17); P(c, '#39424d', 32, -24, 48, -30, 36, -12); O(c, '#f7f7f4', -24, -30, 14, 12); P(c, '#f0a52c', -35, -33, -56, -26, -35, -22); L(c, '#b5651d', 1.5, -36, -27, -54, -26);
@@ -219,6 +271,8 @@ export function item(c, i, t) {
 }
 export function wave(c, w, t) {
   if (w.type === 'wave') { P(c, '#8d8266', w.x, w.y + 20, w.x + 4, w.y + 4, w.x + 9, w.y, w.x + 15, w.y + 7, w.x + 18, w.y + 20); return; }
+  if (w.type === 'sand') { P(c, '#d8b878', w.x - 2, w.y + 20, w.x + 3, w.y + 5, w.x + 9, w.y - 2, w.x + 15, w.y + 6, w.x + 20, w.y + 20); P(c, '#fbeec4', w.x + 3, w.y + 20, w.x + 9, w.y + 5, w.x + 15, w.y + 20); for (let i = 0; i < 3; i++) O(c, '#fbeec4', w.x + 3 + i * 6, w.y - 5 - Math.abs(Math.sin(t * 12 + i)) * 6, 2); return; }
+  if (w.type === 'nut') { O(c, '#4a2d18', w.x + 8, w.y + 8, 9); O(c, '#7d5231', w.x + 7, w.y + 7, 6.5); for (const [x, y] of [[5, 5], [10, 5], [8, 9]]) O(c, '#2e1a0d', w.x + x, w.y + y, 1.5); return; }
   if (w.type === 'rock') { P(c, '#5f564c', w.x, w.y + 9, w.x + 4, w.y, w.x + 13, w.y + 1, w.x + 17, w.y + 9, w.x + 11, w.y + 17, w.x + 3, w.y + 15); P(c, '#8b8074', w.x + 3, w.y + 7, w.x + 6, w.y + 2, w.x + 12, w.y + 3, w.x + 9, w.y + 9); return; }
   if (w.type === 'chip') { const k = Math.abs(Math.cos(t * 9 + w.x * .02)) * 7 + 2; O(c, '#fff', w.x + 8, w.y + 8, k + 1, 9); O(c, '#2f6fd0', w.x + 8, w.y + 8, k, 7.5); O(c, '#fff', w.x + 8, w.y + 8, k * .5, 3.5); return; }
   if (w.type === 'die') { c.save(); c.translate(w.x + 9, w.y + 10); c.rotate(w.x / 11); R(c, '#22303c', -9, -9, 18, 18); R(c, '#fff', -8, -8, 16, 16); for (const [x, y] of [[-4, -4], [4, 4], [0, 0], [4, -4], [-4, 4]]) O(c, '#d5273f', x, y, 1.7); c.restore(); return; }
@@ -234,8 +288,21 @@ export function limo(c, x, y) {
   c.save(); c.translate(x, y); L(c, '#ffcf3f', 3, 8, 0, 8, -62); R(c, '#7a2140', -8, -70, 32, 16); text(c, 'VIP', '#ffe27a', 8, -58, 12);
   P(c, '#f6f4ef', 24, -10, 26, -28, 44, -30, 54, -46, 112, -46, 120, -30, 134, -26, 134, -10); P(c, '#33415c', 50, -30, 58, -42, 80, -42, 80, -30); P(c, '#33415c', 84, -30, 84, -42, 109, -42, 114, -30); R(c, '#cfa12e', 24, -20, 110, 2.5); O(c, '#ffe27a', 131, -22, 3); for (const w of [46, 112]) { O(c, '#1f262c', w, -7, 8); O(c, '#e8edf0', w, -7, 4); } c.restore();
 }
-export function lift(c, l, theme) { // chairlift seat in the vineyards, neon platform in Las Vegas
+export function speedboat(c, x, y) {
+  c.save(); c.translate(x, y); R(c, '#4b5560', 6, -66, 3, 66); R(c, '#2f9fb0', -6, -70, 28, 16); text(c, 'BOAT', '#fff', 8, -59, 8);
+  for (const k of [40, 100]) R(c, '#6b4c2e', k, -8, 9, 8); P(c, '#fff', 24, -34, 134, -38, 118, -8, 34, -8); P(c, '#e8483f', 26, -28, 131, -31, 127, -23, 28, -21); P(c, '#8fd6e6', 74, -36, 82, -54, 90, -54, 98, -37); L(c, '#4b5560', 2.5, 40, -34, 40, -58); L(c, '#4b5560', 2.5, 76, -36, 76, -58); R(c, '#ffd23f', 34, -62, 48, 5); R(c, INK, 17, -34, 10, 18); c.restore();
+}
+export function seaplane(c, x, y) { c.save(); c.translate(x, y); R(c, '#8a6540', -6, -6, 142, 6); plane(c, 14, -6); c.restore(); }
+function turtle(c, l) {
+  const { x, y, w } = l, s = Math.sin(x / 9) * 5, d = l.d = Math.sign(l.x - (l.px ?? l.x)) || l.d || 1; l.px = l.x; // swims head first
+  c.save(); c.translate(x + w / 2, y); c.scale(d, 1); O(c, 'rgba(255,255,255,.45)', 0, 24, 44, 3.5);
+  O(c, '#6fae5c', 38, 9, 10, 8); O(c, '#fff', 41, 6, 3); O(c, INK, 42, 6, 1.6); L(c, '#3f7038', 1.5, 41, 13, 47, 12); P(c, '#5d9a4d', 16, 14, 30, 16, 20 - s, 30, 8 - s, 27); P(c, '#5d9a4d', -28, 13, -16, 16, -32 + s, 26);
+  c.fillStyle = '#3f7a4a'; c.beginPath(); c.moveTo(-33, 18); c.quadraticCurveTo(-32, 0, -20, 0); c.lineTo(20, 0); c.quadraticCurveTo(32, 0, 33, 18); c.closePath(); c.fill(); R(c, '#cfe08a', -33, 16, 66, 4); for (const k of [-19, 0, 19]) P(c, '#5fa565', k - 7, 3, k + 7, 3, k + 9, 9, k + 5, 14, k - 5, 14, k - 9, 9); c.restore();
+}
+export function lift(c, l, theme) { // chairlift seat in the vineyards, neon platform in Las Vegas, sea turtle or balloon raft in the Maldives
   const { x, y, w } = l;
+  if (l.y1 === l.y2) return turtle(c, l);
+  if (theme === 'glow') { for (const [k, col] of [[8, '#ff6b9d'], [30, '#ffd23f'], [52, '#59e0ff']]) { L(c, 'rgba(255,255,255,.6)', 1, x + k, y, x + k, y - 78); O(c, col, x + k, y - 88, 9, 12); O(c, 'rgba(255,255,255,.5)', x + k - 3, y - 92, 2.5, 3.5); } R(c, '#8a6540', x, y, w, 9); R(c, '#e0b87c', x, y, w, 3.5); return; }
   if (theme === 'neon') { R(c, '#1c2340', x, y, w, 10); R(c, '#59e0ff', x, y, w, 3); for (let i = 0; i < 5; i++) O(c, '#ffe27a', x + 7 + i * 11.5, y + 7, 1.8); return; }
   L(c, 'rgba(60,70,80,.55)', 1.5, l.x1 + w / 2, l.y1 - 74, l.x2 + w / 2, l.y2 - 74); L(c, '#4b5560', 2.5, x + w / 2, y - 74, x + w / 2, y - 60, x + 3, y - 46, x + 3, y); O(c, '#4b5560', x + w / 2, y - 74, 4); R(c, '#c8402f', x, y, w, 7); R(c, '#e86a55', x, y, w, 2.5); L(c, '#8f2c20', 2, x + 8, y + 7, x + 8, y + 15, x + w - 8, y + 15, x + w - 8, y + 7);
 }

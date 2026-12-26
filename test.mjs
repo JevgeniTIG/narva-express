@@ -11,14 +11,14 @@ assert(readFileSync(new URL('sw.js', import.meta.url), 'utf8') === offline(), 's
 
 // Level data: every foe, friend and checkpoint must stand on something, and nothing may be buried in the ground.
 for (const L of LEVELS) {
-  const { grid } = newGame(L), on = (x, row, what) => assert([1, 3].includes(grid[row]?.[Math.floor(x)]), `${L.name}: ${what} at ${x} has no ground on row ${row}`);
-  for (const [type, x, row] of L.foes) if (!['gull', 'wasp', 'drone'].includes(type)) on(x, row, type);
+  const { grid, foes } = newGame(L), on = (x, row, what) => assert([1, 3].includes(grid[row]?.[Math.floor(x)]), `${L.name}: ${what} at ${x} has no ground on row ${row}`);
+  L.foes.forEach(([type, x, row], i) => { if (!foes[i].fly) on(x, row, type); });
   for (const [id, x, row] of L.friends ?? []) { on(x, row, id); assert(HEROES.some(h => h.id === id), `no hero ${id}`); }
-  on(L.check, L.checkRow, 'checkpoint'); on(L.goal ?? L.arena, 10, 'goal or arena');
+  for (const [x, row] of L.checks) on(x, row, 'checkpoint'); on(L.goal ?? L.arena, 10, 'goal or arena');
   for (const [x, row, n] of L.coins) for (let i = 0; i < n; i++) assert(![1, 2].includes(grid[row][x + i]), `${L.name}: coin at ${x + i} is inside a wall`);
 }
-for (const L of LEVELS) (L.lifts ?? []).forEach((_, n) => { // a lift carries whoever stands on it all the way there and back
-  const g = newGame({ ...L, foes: [], boss: null }), l = g.lifts[n], p = g.p;
+for (const L of LEVELS) (L.lifts ?? []).forEach(([, r1, , r2], n) => { // a lift carries whoever stands on it all the way there and back (a ferry is tried without its shores: touching one means stepping off)
+  const g = newGame({ ...L, foes: [], boss: null, ground: r1 === r2 ? [] : L.ground }), l = g.lifts[n], p = g.p;
   for (const off of [-10, 20, 50]) {
     step(g, {}, DT); Object.assign(p, { x: l.x + off, y: l.y - p.h, vx: 0, vy: 0 });
     for (let i = 0; i < l.period / DT; i++) step(g, {}, DT);
@@ -33,14 +33,18 @@ for (const speed of [...new Set(HEROES.map(h => h.speed))].sort()) LEVELS.forEac
     const solid = (x, y) => { const c = g.grid[Math.floor(y / T)]?.[Math.floor(x / T)]; return c === 1 || c === 2 || c === 3; };
     const below = x => { for (let y = p.y + 46; y < 360; y += 15) if (solid(x, y)) return true; return false; };
     let jump = false;
+    // a gap no jump can cross: wait for the lift, ride it, step off on the other side
+    const col = Math.floor((p.x + 10) / T), land = n => [...Array(n)].some((_, k) => g.grid.some(r => r[col + 1 + k] === 1));
     if (fight) {
       const d = b.x + b.w / 2 - p.x - 10;
       const away = d > 0 ? p.x > b.a + 40 : p.x > b.b - 60;
       const go = b.state === 'tired' ? d > 0 : away ? d < 0 : d > 0;
       inp.right = go; inp.left = !go;
-      jump = (b.state === 'tired' && Math.abs(d) < 110) || g.waves.some(w => w.type === 'wave' && Math.abs(w.x - p.x) < 60);
+      jump = (b.state === 'tired' && Math.abs(d) < 110) || g.waves.some(w => ['wave', 'sand'].includes(w.type) && Math.abs(w.x - p.x) < 60);
     } else {
       const wall = [p.y + 40, p.y + 12].some(y => { const c = g.grid[Math.floor(y / T)]?.[Math.floor((p.x + 45) / T)]; return c === 1; });
+      const wait = !below(p.x + 28) && !land(p.lift ? 2 : 6), l = wait && g.lifts.find(l => Math.abs(l.y - p.y - p.h) < 4 && p.x + 30 > l.x && p.x < l.x + 5);
+      if (wait) { if (p.lift ? p.x > p.lift.x + 12 : !l) inp.right = false; if (l || p.lift) { step(g, inp, DT); continue; } if (p.ground) { inp.left = p.vx > 20; step(g, inp, DT); continue; } }
       jump = !below(p.x + 28) || wall || g.foes.some(f => f.alive && f.x - p.x > 0 && f.x - p.x < 75 && Math.abs(f.y - p.y) < 60);
     }
     if (jump && p.ground) { inp.press = true; held = 60; }
