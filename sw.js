@@ -1,6 +1,6 @@
 // Keeps the whole game on the device, so it opens without internet.
 // The two lines below are written by `node make_offline.mjs`: run it after changing any file of the game (test.mjs checks that).
-const VERSION = '5b9dc59a76ab';
+const VERSION = '877a7717d5c8';
 const FILES = ["./","manifest.webmanifest","art.js","game.js","heroes.js","install.js","levels.js","sim.js","sound.js","heroes/hero1.png","heroes/hero10.png","heroes/hero10_face.webp","heroes/hero11.png","heroes/hero11_face.webp","heroes/hero12.png","heroes/hero12_face.webp","heroes/hero1_face.webp","heroes/hero2.png","heroes/hero2_face.webp","heroes/hero3.png","heroes/hero3_face.webp","heroes/hero4.png","heroes/hero4_face.webp","heroes/hero5.png","heroes/hero5_face.webp","heroes/hero6.png","heroes/hero6_face.webp","heroes/hero7.png","heroes/hero7_face.webp","heroes/hero8.png","heroes/hero8_face.webp","heroes/hero9.png","heroes/hero9_face.webp","icons/180.png","icons/192.png","icons/512.png"];
 
 const NAME = 'narva-' + VERSION; // the cache storage is shared with everything else on this github.io address, hence the prefix

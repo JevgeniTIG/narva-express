@@ -25,6 +25,11 @@ for (const L of LEVELS) (L.lifts ?? []).forEach(([, r1, , r2], n) => { // a lift
     assert(p.lift === l && Math.abs(p.x - l.x - off) < 1, `${L.name}: the hero slid off lift ${n + 1}`);
   }
 });
+for (const [had, item, now, says] of [[1, 'm', 2, 'm'], [4, 'm', 5, 'm'], [5, 'm', 5, 'full'], [3, 'k', 3, 'k']]) { // a mushroom adds one heart, up to five
+  const g = newGame(LEVELS[0], had);
+  g.items.push({ type: item, x: g.p.x, y: g.p.y, w: 22, h: 24, vx: 0, vy: 0 }); step(g, {}, DT);
+  assert.deepEqual([g.hearts, g.ev.find(([e]) => e === 'power')?.[3], g.items.length], [now, says, 0], `${item} picked up with ${had} hearts`);
+}
 for (const speed of [...new Set(HEROES.map(h => h.speed))].sort()) LEVELS.forEach((L, n) => {
   const g = newGame(L, 3, speed); let falls = 0, hits = 0, held = 0, last = 3;
   for (let i = 0; i < 400 / DT && g.state === 'play'; i++) {

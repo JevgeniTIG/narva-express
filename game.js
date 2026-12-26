@@ -173,7 +173,7 @@ const REACT = {
   stomp: (x, y) => puff(x, y, 9, '#fff'),
   slam: (x, y) => { puff(x, y, 16, '#cbbf9f', 170); shake = .3; },
   bossdead: (x, y) => { puff(x, y, 50, '#ffd45e', 260); shake = .6; },
-  power: (x, y, item) => say(item === 'm' ? 'Лисичка: +1 жизнь' : 'Кофе: двойной прыжок!', 1.8),
+  power: (x, y, item) => say({ m: 'Лисичка: +1 жизнь', full: 'Лисичка: жизней уже максимум', k: 'Кофе: двойной прыжок!' }[item], 1.8),
   check: () => say('Контрольная точка', 1.5),
   boss: () => say(BOSS_TEXT[g.boss.type].join(' '), 3.5),
   clank: () => { if (fighting() && g.boss.state !== 'tired') say(`Рано! ${BOSS_TEXT[g.boss.type][1]}`, 1.5); },

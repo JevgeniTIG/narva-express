@@ -138,8 +138,9 @@ export function step(g, inp, dt) {
   g.items = g.items.filter(i => {
     if (i.y > H) return false;
     if (!hit(p, i) || i.vy < 0) return true;
-    if (i.type === 'm') g.hearts = Math.min(g.maxHearts, g.hearts + 1); else p.coffee = 12;
-    g.ev.push(['power', i.x, i.y, i.type]);
+    const full = i.type === 'm' && g.hearts >= g.maxHearts;
+    if (i.type === 'k') p.coffee = 12; else if (!full) g.hearts++;
+    g.ev.push(['power', i.x, i.y, full ? 'full' : i.type]);
     return false;
   });
   // --- foes
